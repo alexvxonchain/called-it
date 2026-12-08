@@ -40,8 +40,7 @@ Crypto X runs on calls: a ticker or a contract address and a few rocket emojis. 
 10. **One-click bookmark.** Drag "Get the receipt" to the bookmarks bar; on any post on X one click opens its receipt (`?u=<post url>`).
 11. **Printer sound.** Optional (off by default), synthesized with WebAudio: motor hum and paper ticks in step with the print animation, a tear, a stamp.
 12. **Seal your own call on Solana.** Pick a token, the page fetches its price now, and your wallet signs one transaction with a Memo: `calledit:v1|<mint>|<price>|<unix time>|<note>`. No tokens move; the only cost is the network fee.
-13. **Seal from X with a Blink.** A Solana Action (`blink/`) returns the same sealing transaction to any wallet that renders Blinks, so a caller posts the link with their call and seals it from the feed.
-14. **Sealed calls ledger.** Every hour a GitHub Action reads all sealed calls from Solana, checks the price written in each memo against the Coingecko candle at the block time (a call with a made-up price is marked as a mismatch and does not count), and scores each call and each wallet against the price now: https://alexyz.xyz/called-it/ledger.html
+13. **Sealed calls ledger.** Every hour a GitHub Action reads all sealed calls from Solana, checks the price written in each memo against the Coingecko candle at the block time (a call with a made-up price is marked as a mismatch and does not count), and scores each call and each wallet against the price now: https://alexyz.xyz/called-it/ledger.html
 
 A receipt is a record of what a price did, not a judgement of a person and not advice. Peaks are candle highs and may not have been reachable for size.
 
@@ -73,7 +72,6 @@ Every receipt and page shows "Data by Coingecko API".
 - **Sealing a call** is a real mainnet transaction signed by the caller's wallet (Phantom, Solflare or Backpack): a Memo program instruction with the call, plus a zero-lamport self-transfer that carries the registry key `FfpSDDcrJeE4ahfBVH9wMewjohBQBzLjuPocGpCyG2w3` as a read-only reference (the Solana Pay reference pattern). Built with `@solana/web3.js`, sent through the wallet.
 - **Finding sealed calls** needs no database: `getSignaturesForAddress(registry)` lists them, `getTransaction` reads each memo and its signer. The chain is the source of truth; `docs/data/ledger.json` is only a cache the page reads.
 - The signer's address is the caller's identity: a wallet's track record is every call it ever sealed.
-- **Blink (Solana Action)** in `blink/`: `GET /api/seal` (form) and `GET /api/seal?token=<mint>` ("Seal $SYM at $price") return Action metadata; `POST` with `{account}` returns the unsigned sealing transaction (same registry reference and memo as the site), priced with the Coingecko Pro API on the server. `actions.json` maps the domain. Deploys to Vercel as is (`blink/vercel.json`, env `COINGECKO_API_KEY`); `node blink/dev.mjs` runs it locally and `node blink/test.mjs` checks the transaction it builds.
 
 ```mermaid
 flowchart LR
@@ -129,7 +127,7 @@ Tests (offline, no network): `node tests/unit.mjs` and `python -m unittest disco
 | `ledger.py` | hourly job: reads seals from Solana, verifies and scores them with the Coingecko Pro API |
 | `scripts/gallery.mjs`, `gallery/calls.json` | daily job: receipts of the week with the Coingecko Pro API |
 | `docs/sound.js` | printer sounds, WebAudio |
-| `blink/` | Solana Action (Blink) for sealing from a post on X |
+| `blink/` | extra, not deployed: a Solana Action (Blink) that returns the same sealing transaction, for anyone who wants to self-host sealing from a post on X (`node blink/dev.mjs`, `node blink/test.mjs`) |
 | `docs/screens/` | screenshots |
 
 ## Limits
