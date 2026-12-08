@@ -1,0 +1,9 @@
+{
+  "name": "called-it-blink",
+  "private": true,
+  "type": "module",
+  "description": "Solana Action (Blink) that seals a call on Solana, for Called It",
+  "scripts": { "dev": "node dev.mjs" },
+  "dependencies": { "@solana/web3.js": "1.98.0" },
+  "engines": { "node": ">=18" }
+}

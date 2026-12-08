@@ -1,6 +1,7 @@
 import { GT, check, fmtPrice, fmtX, fmtPct, fmtAgo, resolveAddress, resolveTicker } from './engine.js';
 import { drawReceipt } from './receipt.js';
 import { sealCall } from './seal.js';
+import { setSound, soundOn, printSound, tearSound, stampSound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const out = $('out'), status = $('status'), canvas = $('rc');
@@ -21,10 +22,25 @@ function shareUrl(res) {
 // Print animation: the paper feeds out in steps, like a thermal printer.
 function feed(el) { el.classList.remove('printing'); void el.offsetWidth; el.classList.add('printing'); }
 
+// The call in plain money: what an amount put in at the call was worth at the peak, the low and now.
+const money = (v) => '$' + (v >= 1000 ? Math.round(v).toLocaleString('en-US') : v >= 10 ? v.toFixed(0) : v.toFixed(2));
+function whatIf() {
+  if (!last) return;
+  const a = Math.max(1, Number($('amt').value) || 100);
+  const r = last;
+  $('wf').innerHTML = `${r.peakX < 1.005 ? `<div><b>${money(a)}</b><span>never went above</span></div>` : `<div><b class="g">${money(a * r.peakX)}</b><span>at the peak, +${fmtAgo(r.peakAt - r.tweet.time)}</span></div>`}<div><b class="r">${money(a * r.lowX)}</b><span>at the lowest</span></div><div><b class="${r.nowX >= 1 ? 'g' : 'r'}">${money(a * r.nowX)}</b><span>now</span></div>`;
+}
+$('amt').addEventListener('input', () => { $('amtr').value = $('amt').value; whatIf(); });
+$('amtr').addEventListener('input', () => { $('amt').value = $('amtr').value; whatIf(); });
+
 async function show(res, note) {
   last = res;
   await drawReceipt(canvas, res);
   feed($('pf'));
+  printSound(2.6, 36);
+  $('whatif').hidden = false;
+  $('gloss').hidden = false;
+  whatIf();
   const t = res.token;
   setStatus(note || (res.picked ? `Checked the token you picked: $${t.symbol}.` : t.exact ? `Matched by address in the post: $${t.symbol}.` : `Matched by ticker $${t.symbol}: the deepest Solana pool with that symbol${t.sameTicker > 1 ? `, ${t.sameTicker} different tokens use it` : ''}. Paste the address if the poster meant another one.`));
   const cand = res.candidates || { addrs: [], tags: [] };
@@ -95,7 +111,7 @@ async function gallery() {
   // Hero stats from the same receipts.
   const below = R.filter((r) => r.nowX < 1).length;
   const med = median(R.map((r) => r.nowX));
-  $('stats').innerHTML = `<div><b id="s1">0</b><span>calls printed this week</span></div><div><b id="s2" class="hot">0</b><span>below the call price now</span></div><div><b id="s3">0</b><span>median now vs call</span></div>`;
+  $('stats').innerHTML = `<div><b id="s1">0</b><span class="tip" tabindex="0" data-tip="Real posts on X that called a Solana token, priced by a daily job with the Coingecko Pro API.">calls printed this week</span></div><div><b id="s2" class="hot">0</b><span class="tip" tabindex="0" data-tip="How many of those tokens trade below the price they had when the post went out.">below the call price now</span></div><div><b id="s3">0</b><span class="tip" tabindex="0" data-tip="The middle result: 0.08x means the typical call is now worth 8% of its price at the call.">median now vs call</span></div>`;
   countUp($('s1'), R.length, (v) => Math.round(v));
   countUp($('s2'), below, (v) => Math.round(v));
   countUp($('s3'), med, (v) => v.toFixed(2) + 'x');
@@ -105,14 +121,16 @@ async function gallery() {
 
   // The printer prints one receipt after another.
   const demo = $('demo');
-  let i = 0;
+  let i = 0, heroVisible = true;
+  new IntersectionObserver(([e]) => (heroVisible = e.isIntersecting && !document.hidden), { threshold: 0.4 }).observe(demo.parentElement);
   const loop = async () => {
     const r = R[i++ % R.length];
     demo.classList.remove('tearing', 'printing');
     await drawReceipt(demo, r, { dpr: 1.25 });
     void demo.offsetWidth;
     demo.classList.add('printing');
-    setTimeout(() => { demo.classList.add('tearing'); setTimeout(loop, 650); }, 6200);
+    if (heroVisible) printSound(3.2, 40, 0.45);
+    setTimeout(() => { demo.classList.add('tearing'); if (heroVisible) tearSound(0.5); setTimeout(loop, 650); }, 6200);
   };
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) loop(); else { await drawReceipt(demo, R[0], { dpr: 1.25 }); demo.style.transform = 'none'; }
 
@@ -124,6 +142,7 @@ async function gallery() {
     lazy.unobserve(e.target);
     await drawReceipt(e.target.querySelector('canvas'), R[e.target.dataset.i], { dpr: 0.6 });
   }), { rootMargin: '300px' });
+  buildBoard(R);
   R.forEach((r, k) => {
     const f = document.createElement('figure');
     f.dataset.i = k;
@@ -135,6 +154,66 @@ async function gallery() {
   });
 }
 gallery();
+
+// ---------- callers board + battle ----------
+// One account's record from a set of receipts.
+function record(R) {
+  const above = R.filter((r) => r.nowX >= 1).length;
+  return {
+    handle: R[0].tweet.handle, name: R[0].tweet.name, avatar: R[0].tweet.avatar, R,
+    calls: R.length, above, med: median(R.map((r) => r.nowX)),
+    best: R.reduce((a, r) => (r.peakX > a.peakX ? r : a)), worst: R.reduce((a, r) => (r.lowX < a.lowX ? r : a)),
+  };
+}
+const rank = (a, b) => b.med - a.med || b.above / b.calls - a.above / a.calls || b.best.peakX - a.best.peakX;
+let callers = [];
+function buildBoard(R) {
+  const by = {};
+  for (const r of R) (by[r.tweet.handle] ||= []).push(r);
+  callers = Object.values(by).map(record).sort(rank);
+  $('board').innerHTML = '<tr><th></th><th>Caller</th><th>Calls</th><th><span class="tip" tabindex="0" data-tip="Calls whose token trades above the price at the call today.">Above the call now</span></th><th><span class="tip" tabindex="0" data-tip="The middle of where this account&#39;s calls are now, as a multiple of the price at the call.">Median now</span></th><th>Best peak</th><th>Worst low</th></tr>' +
+    callers.map((c, k) => `<tr><td class="rk">${k + 1}</td><td>@${esc(c.handle)}</td><td>${c.calls}</td><td>${c.above}/${c.calls}</td><td class="${c.med >= 1 ? 'up' : 'down'}">${fmtX(c.med)}</td><td>${fmtX(c.best.peakX)} $${esc(c.best.token.symbol)}</td><td>${fmtPct(c.worst.lowX)}</td></tr>`).join('');
+  const opts = '<option value="">Pick a caller from this week</option>' + callers.map((c) => `<option value="${esc(c.handle)}">@${esc(c.handle)} · ${c.calls} call${c.calls > 1 ? 's' : ''}</option>`).join('');
+  $('ba').innerHTML = opts; $('bb').innerHTML = opts;
+  if (callers[0]) $('ba').value = callers[0].handle;
+  if (callers[1]) $('bb').value = callers[callers.length - 1].handle;
+}
+
+function corner(c, win, tie) {
+  return `<div class="corner ${tie ? '' : win ? 'win' : 'lose'}">${win && !tie ? '<div class="winner">WINNER</div>' : ''}
+    <div class="sub">CORNER</div><h3>@${esc(c.handle)}</h3><div class="sub">${c.calls} call${c.calls > 1 ? 's' : ''}</div>
+    <div class="kpis"><div><b>${fmtX(c.med)}</b><span>median now</span></div><div><b>${c.above}/${c.calls}</b><span>above the call</span></div>
+    <div><b class="g">${fmtX(c.best.peakX)}</b><span>best peak · $${esc(c.best.token.symbol)}</span></div><div><b class="r">${fmtPct(c.worst.lowX)}</b><span>worst low · $${esc(c.worst.token.symbol)}</span></div></div>
+    <table>${c.R.slice(0, 5).map((r) => `<tr><td>$${esc(r.token.symbol)}</td><td>${fmtX(r.peakX)} peak</td><td class="${r.nowX >= 1 ? 'g' : 'r'}">${fmtX(r.nowX)} now</td><td>${spark(r.chart, r.entry, 90, 24)}</td></tr>`).join('')}</table></div>`;
+}
+
+async function side(sel, ta, label) {
+  const urls = [...new Set($(ta).value.split(/\s+/).filter((s) => /status(es)?\/\d+/.test(s)))].slice(0, 5);
+  if (!urls.length) { const c = callers.find((x) => x.handle === $(sel).value); return c || null; }
+  const R = [];
+  for (const [k, u] of urls.entries()) {
+    $('ring').innerHTML = `<p class="verdict">Printing corner ${label}: ${k + 1} of ${urls.length}…</p>`;
+    try { const r = await check(u); if (!r.error && r.token) R.push(r); } catch {}
+  }
+  return R.length ? record(R) : null;
+}
+
+$('bgo').addEventListener('click', async () => {
+  const ring = $('ring');
+  ring.hidden = false;
+  $('bgo').disabled = true;
+  try {
+    const a = await side('ba', 'bla', 'A'), b = await side('bb', 'blb', 'B');
+    if (!a || !b) { ring.innerHTML = '<p class="verdict">Pick a caller or paste at least one post for each corner.</p>'; return; }
+    if (a.handle === b.handle && a.calls === b.calls) { ring.innerHTML = '<p class="verdict">That is the same caller in both corners.</p>'; return; }
+    const d = rank(a, b), tie = d === 0, aWins = d < 0;
+    const w = aWins ? a : b, l = aWins ? b : a;
+    ring.innerHTML = corner(a, aWins, tie) + corner(b, !aWins, tie) +
+      `<p class="verdict">${tie ? 'A draw.' : `@${esc(w.handle)} wins on median now: ${fmtX(w.med)} against ${fmtX(l.med)}.`} Ranked by the median of where each account's calls are now, then by how many are above the call. A record of prices, not advice.</p>`;
+    setTimeout(stampSound, 200);
+    ring.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } finally { $('bgo').disabled = false; }
+});
 
 // ---------- caller report card ----------
 function spark(chart, entry, w = 120, h = 30) {
@@ -200,9 +279,23 @@ $('rg').addEventListener('click', async () => {
 });
 $('card').addEventListener('click', (e) => { const k = e.target.dataset.k; if (k != null) { out.hidden = false; out.scrollIntoView({ behavior: 'smooth' }); show(reportRes[k]); } });
 
-// Shared links: ?p=<post id>&h=<handle>&m=<mint>
+// ---------- bookmarklet: sends the post you are reading to this page ----------
+const home = location.href.split('?')[0].split('#')[0];
+$('bml').href = `javascript:void(location.href='${home}?u='+encodeURIComponent(location.href))`;
+$('bml').addEventListener('click', (e) => { e.preventDefault(); $('bml').textContent = 'Drag me to your bookmarks bar ↑'; });
+
+// ---------- sound ----------
+const snd = $('snd');
+const paintSnd = () => { snd.textContent = soundOn() ? '♪ on' : '♪ off'; snd.setAttribute('aria-pressed', soundOn()); };
+snd.addEventListener('click', () => { setSound(!soundOn()); paintSnd(); if (soundOn()) printSound(0.6, 8, 0.7); });
+try { if (localStorage.getItem('calledit-sound') === '1') { const arm = () => { setSound(true); paintSnd(); removeEventListener('pointerdown', arm); }; addEventListener('pointerdown', arm); } } catch {}
+
+// Shared links: ?p=<post id>&h=<handle>&m=<mint>, ?u=<any post url> (bookmarklet), ?r=<report card>
 const q = new URLSearchParams(location.search);
-if (q.get('r')) {
+if (q.get('u')) {
+  $('u').value = q.get('u');
+  run(q.get('u'));
+} else if (q.get('r')) {
   $('rl').value = q.get('r').split(',').slice(0, 10).map((x) => `https://x.com/${x.split('/')[0]}/status/${x.split('/')[1]}`).join('\n');
   $('report').scrollIntoView();
   $('rg').click();
@@ -210,6 +303,20 @@ if (q.get('r')) {
   const url = `https://x.com/${q.get('h') || 'i'}/status/${q.get('p')}`;
   $('u').value = url;
   run(url, q.get('m'));
+}
+
+// ---------- Blink: seal from a post on X ----------
+// Where the Solana Action server runs (see blink/). Empty until it is deployed, then the block shows.
+const BLINK = '';
+if (BLINK) {
+  $('blinkbox').hidden = false;
+  $('bk').addEventListener('click', async () => {
+    const v = $('sm').value.trim();
+    const action = `${BLINK}/api/seal${v ? `?token=${encodeURIComponent(v)}` : ''}`;
+    const link = `https://dial.to/?action=solana-action:${encodeURIComponent(action)}`;
+    $('bko').innerHTML = `<b>${esc(link)}</b><br><a href="${esc(link)}" target="_blank" rel="noopener">Open it</a> · <a href="https://x.com/intent/post?text=${encodeURIComponent(`Sealing my call on Solana. No edits, no deletes.`)}&url=${encodeURIComponent(link)}" target="_blank" rel="noopener">Post it on X</a>`;
+    try { await navigator.clipboard.writeText(link); $('bk').textContent = 'Copied'; setTimeout(() => ($('bk').textContent = 'Make a Blink link'), 1500); } catch {}
+  });
 }
 
 // ---------- seal a call ----------
@@ -238,6 +345,7 @@ $('sw').addEventListener('click', async () => {
     $('sr').innerHTML = `Sealed. <b>${esc(memo)}</b><br><a href="https://solscan.io/tx/${signature}" target="_blank" rel="noopener">View the transaction</a>. It shows up on the <a href="ledger.html">sealed calls page</a> within the hour.`;
     const st = $('stamp');
     st.classList.remove('slam'); void st.offsetWidth; st.classList.add('slam');
+    setTimeout(stampSound, 250);
   } catch (e) {
     $('sr').textContent = String(e.message || e);
   } finally { $('sw').disabled = false; }

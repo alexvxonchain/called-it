@@ -14,7 +14,8 @@ function loadImg(src) {
     i.crossOrigin = 'anonymous';
     i.onload = () => res(i);
     i.onerror = () => res(null);
-    i.src = src;
+    // GeckoTerminal-hosted logos send no CORS header; a public image proxy adds one so the PNG stays downloadable.
+    i.src = src.startsWith('https://assets.geckoterminal.com/') ?`https://images.weserv.nl/?url=${encodeURIComponent(src)}` : src;
   });
 }
 
@@ -42,7 +43,7 @@ export async function drawReceipt(canvas, res, { dpr = 2 } = {}) {
   if (c.holders != null) facts.push(['HOLDERS NOW', c.holders.toLocaleString('en-US') + (c.top10 != null ? `  · top 10: ${Math.round(c.top10)}%` : '')]);
   if (c.mintAuth != null || c.freezeAuth != null) facts.push(['MINT / FREEZE AUTHORITY', `${c.mintAuth ? 'mint ON' : 'mint off'} · ${c.freezeAuth ? 'freeze ON' : 'freeze off'}`]);
   if (c.gtScore != null) facts.push(['GT SCORE NOW', `${Math.round(c.gtScore)} / 100`]);
-  const H = 1360 + (facts.length ? facts.length * 44 + 70 : 0);
+  const H = 1404 + (facts.length ? facts.length * 44 + 70 : 0);
   canvas.width = W * dpr;
   canvas.height = H * dpr;
   canvas.style.aspectRatio = `${W} / ${H}`;
@@ -128,7 +129,11 @@ export async function drawReceipt(canvas, res, { dpr = 2 } = {}) {
   ctx.fillRect(PAD, y - 34, W - PAD * 2, 62);
   text('NOW', PAD + 18, y + 7, { size: 26, weight: 700, color: PAPER });
   text(`${fmtPrice(res.now)}   ${fmtPct(res.nowX)}`, W - PAD - 18, y + 8, { size: 28, weight: 700, color: PAPER, align: 'right' });
-  y += 66;
+  y += 58;
+  // The same call in plain money: what $100 at the call became.
+  const usd = (x) => '$' + (100 * x >= 1000 ? Math.round(100 * x).toLocaleString('en-US') : (100 * x).toFixed(100 * x < 10 ? 2 : 0));
+  text(`$100 AT THE CALL → ${usd(res.peakX)} AT PEAK → ${usd(res.nowX)} NOW`, W / 2, y, { size: 19, weight: 600, align: 'center' });
+  y += 52;
 
   // Price since the call, the call marked at the left edge.
   const cx = PAD, cw = W - PAD * 2, ch = 190, top = y;

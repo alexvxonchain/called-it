@@ -12,9 +12,11 @@ Data by [Coingecko API](https://www.coingecko.com/en/api?utm_source=calledit&utm
 
 ![Home: paste a call, the printer feeds out receipts of real calls](docs/screens/1-home.png)
 
-| A receipt | Caller report card | Receipts of the week |
-|---|---|---|
-| ![Receipt](docs/screens/2-receipt.png) | ![Report card](docs/screens/4-report-card.png) | ![Wall](docs/screens/3-wall.png) |
+| A receipt, in plain money | Callers board and battle |
+|---|---|
+| ![Receipt](docs/screens/2-receipt.png) | ![Battle](docs/screens/5-battle.png) |
+| **Caller report card** | **Receipts of the week** |
+| ![Report card](docs/screens/4-report-card.png) | ![Wall](docs/screens/3-wall.png) |
 
 ## The problem
 
@@ -32,8 +34,14 @@ Crypto X runs on calls: a ticker or a contract address and a few rocket emojis. 
    - **Context block:** what kind of bet it was. Token age at the call (a call 5 minutes after launch is a different bet than one on a year-old token), volume in the first hour after the post, and from token info: holders, top 10 share, mint and freeze authority, GT score (these are values now, and the receipt says so).
 5. **Caller report card.** Paste up to 10 posts from one account and get their record: how many calls are above the call price now, the median result, the best peak and the worst low, a sparkline per call and a verdict tally. Shareable as `?r=handle/id,handle/id`.
 6. **Receipts of the week.** A daily GitHub Action prints receipts for real calls listed in `gallery/calls.json` with the Coingecko Pro API and writes `docs/data/gallery.json`. The home page uses it for the live ticker, the stats ("16 calls printed, 16 below the call price now"), the printer animation and a wall of receipts you can open, all without one API call from the visitor.
-7. **Seal your own call on Solana.** Pick a token, the page fetches its price now, and your wallet signs one transaction with a Memo: `calledit:v1|<mint>|<price>|<unix time>|<note>`. No tokens move; the only cost is the network fee.
-8. **Sealed calls ledger.** Every hour a GitHub Action reads all sealed calls from Solana, checks the price written in each memo against the Coingecko candle at the block time (a call with a made-up price is marked as a mismatch and does not count), and scores each call and each wallet against the price now: https://alexyz.xyz/called-it/ledger.html
+7. **In plain money.** Every receipt also says what $100 at the call became: at the peak, at the low and now, with a slider for any amount. No multiples or percentages needed to get it.
+8. **Callers board and battle.** Accounts from the receipts of the week ranked by the median of where their calls are now. Pick two, or paste up to 5 posts for any two accounts, and fight: side-by-side cards and a winner stamp.
+9. **Help for newcomers.** A glossary under every receipt (price at call, peak, multiples, pool, bonding curve, holders, mint and freeze authority, GT score) and hover tips on the numbers.
+10. **One-click bookmark.** Drag "Get the receipt" to the bookmarks bar; on any post on X one click opens its receipt (`?u=<post url>`).
+11. **Printer sound.** Optional (off by default), synthesized with WebAudio: motor hum and paper ticks in step with the print animation, a tear, a stamp.
+12. **Seal your own call on Solana.** Pick a token, the page fetches its price now, and your wallet signs one transaction with a Memo: `calledit:v1|<mint>|<price>|<unix time>|<note>`. No tokens move; the only cost is the network fee.
+13. **Seal from X with a Blink.** A Solana Action (`blink/`) returns the same sealing transaction to any wallet that renders Blinks, so a caller posts the link with their call and seals it from the feed.
+14. **Sealed calls ledger.** Every hour a GitHub Action reads all sealed calls from Solana, checks the price written in each memo against the Coingecko candle at the block time (a call with a made-up price is marked as a mismatch and does not count), and scores each call and each wallet against the price now: https://alexyz.xyz/called-it/ledger.html
 
 A receipt is a record of what a price did, not a judgement of a person and not advice. Peaks are candle highs and may not have been reachable for size.
 
@@ -65,6 +73,7 @@ Every receipt and page shows "Data by Coingecko API".
 - **Sealing a call** is a real mainnet transaction signed by the caller's wallet (Phantom, Solflare or Backpack): a Memo program instruction with the call, plus a zero-lamport self-transfer that carries the registry key `FfpSDDcrJeE4ahfBVH9wMewjohBQBzLjuPocGpCyG2w3` as a read-only reference (the Solana Pay reference pattern). Built with `@solana/web3.js`, sent through the wallet.
 - **Finding sealed calls** needs no database: `getSignaturesForAddress(registry)` lists them, `getTransaction` reads each memo and its signer. The chain is the source of truth; `docs/data/ledger.json` is only a cache the page reads.
 - The signer's address is the caller's identity: a wallet's track record is every call it ever sealed.
+- **Blink (Solana Action)** in `blink/`: `GET /api/seal` (form) and `GET /api/seal?token=<mint>` ("Seal $SYM at $price") return Action metadata; `POST` with `{account}` returns the unsigned sealing transaction (same registry reference and memo as the site), priced with the Coingecko Pro API on the server. `actions.json` maps the domain. Deploys to Vercel as is (`blink/vercel.json`, env `COINGECKO_API_KEY`); `node blink/dev.mjs` runs it locally and `node blink/test.mjs` checks the transaction it builds.
 
 ```mermaid
 flowchart LR
@@ -119,6 +128,8 @@ Tests (offline, no network): `node tests/unit.mjs` and `python -m unittest disco
 | `docs/ledger.html` | sealed calls and callers |
 | `ledger.py` | hourly job: reads seals from Solana, verifies and scores them with the Coingecko Pro API |
 | `scripts/gallery.mjs`, `gallery/calls.json` | daily job: receipts of the week with the Coingecko Pro API |
+| `docs/sound.js` | printer sounds, WebAudio |
+| `blink/` | Solana Action (Blink) for sealing from a post on X |
 | `docs/screens/` | screenshots |
 
 ## Limits

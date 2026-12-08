@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/actions.json", "destination": "/api/actions" },
+    { "source": "/seal", "destination": "/api/seal" }
+  ]
+}

@@ -17,7 +17,7 @@
 <div class="grain" aria-hidden="true"></div>
 <header class="top">
   <a class="brand" href="./"><i class="dot"></i>CALLED<span>/</span>IT</a>
-  <nav><a href="#report">Score a caller</a><a href="#wall">Receipts</a><a href="#seal">Seal a call</a><a href="ledger.html">Sealed calls</a><a href="https://github.com/alexvxonchain/called-it" target="_blank" rel="noopener">GitHub</a></nav>
+  <nav><a href="#report">Score a caller</a><a href="#callers">Callers</a><a href="#wall">Receipts</a><a href="#seal">Seal a call</a><a href="ledger.html">Sealed calls</a><a href="https://github.com/alexvxonchain/called-it" target="_blank" rel="noopener">GitHub</a><button id="snd" class="snd" aria-pressed="false" title="Printer sound">♪ off</button></nav>
 </header>
 <div class="ticker" aria-label="Latest receipts"><div class="ticker-track" id="tick"></div></div>
 
@@ -29,7 +29,7 @@
       <h1>Everyone<br>called it.<br><em>Get the receipt.</em></h1>
       <p class="lede">Paste a post that calls a Solana token. Called It reads the post, finds the token, and prints what really happened: the price when the post went out, the best and worst it did after, and where it is now.</p>
       <form id="f" class="ask" autocomplete="off">
-        <input id="u" type="text" placeholder="https://x.com/someone/status/…" aria-label="Link to a post on X" required>
+        <input id="u" type="text" placeholder="Paste a link to a post on X (or the whole post text with its link)" aria-label="Link to a post on X" required>
         <button id="go" type="submit">Print receipt <span aria-hidden="true">↘</span></button>
         <details class="more"><summary>Token not found? Pick it yourself</summary>
           <input id="m" type="text" placeholder="Token address or $TICKER" aria-label="Token address or ticker">
@@ -56,6 +56,26 @@
         <button id="copy" class="btn ghost">Copy link</button>
         <a id="share" class="btn light" target="_blank" rel="noopener">Post the receipt on X</a>
       </div>
+      <div class="whatif" id="whatif" hidden>
+        <p class="kicker">In plain money</p>
+        <label>If you had put <span class="amt">$<input id="amt" type="number" min="1" step="1" value="100" aria-label="Amount in dollars"></span> in when the post went out</label>
+        <div class="wf-row" id="wf"></div>
+        <input id="amtr" type="range" min="10" max="10000" step="10" value="100" aria-label="Amount slider">
+        <p class="fine">Before fees and slippage. Selling exactly at the peak is luck, not a plan.</p>
+      </div>
+      <details class="gloss" id="gloss" hidden><summary>New to this? What the receipt means</summary>
+        <dl>
+          <dt>Price at call</dt><dd>The last trade price in the minute the post went out. That is what a reader could have bought at.</dd>
+          <dt>Peak / lowest after</dt><dd>The highest and lowest price after the post, from candle highs and lows. The time in brackets is how long after the post it happened.</dd>
+          <dt>1.93x, 0.15x</dt><dd>Multiples of the price at call. 2x means double, 0.5x means half, 0.1x means 90% gone.</dd>
+          <dt>Pool</dt><dd>Where the token trades. A token can have several; the receipt says which one priced the call.</dd>
+          <dt>Bonding curve</dt><dd>Launchpads like pump.fun sell a new token on a curve until enough is bought, then it moves to a normal pool. Calls made on the curve are priced on the curve.</dd>
+          <dt>Token age at call</dt><dd>How old the token was when it was called. Minutes-old tokens are the riskiest bets there are.</dd>
+          <dt>Holders, top 10</dt><dd>How many wallets hold it now, and how much the 10 biggest hold. A high top 10 share means a few wallets can move the price.</dd>
+          <dt>Mint / freeze authority</dt><dd>If mint is on, someone can create more tokens. If freeze is on, someone can freeze your tokens. Off is safer.</dd>
+          <dt>GT score</dt><dd>GeckoTerminal's 0 to 100 score for a token's pool, info and activity. Higher is more established.</dd>
+        </dl>
+      </details>
       <div class="how" id="how"></div>
     </div>
   </section>
@@ -71,14 +91,27 @@
     <div class="card" id="card" hidden></div>
   </section>
 
+  <section class="callers rv" id="callers">
+    <div class="sec-head"><span class="num">02</span><h2>Callers this week. <em>Battle them.</em></h2></div>
+    <p class="lede">Every account in the receipts of the week, ranked by the median of where their calls are now. Pick two and put them head to head, or paste posts for any two accounts.</p>
+    <table class="ledger board" id="board"></table>
+    <div class="battle">
+      <div class="side-in"><label class="kicker" for="ba">Corner A</label><select id="ba"></select><textarea id="bla" rows="3" placeholder="…or paste up to 5 posts by any account"></textarea></div>
+      <div class="vs">VS</div>
+      <div class="side-in"><label class="kicker" for="bb">Corner B</label><select id="bb"></select><textarea id="blb" rows="3" placeholder="…or paste up to 5 posts by any account"></textarea></div>
+    </div>
+    <button id="bgo" class="btn">Fight</button>
+    <div class="ring" id="ring" hidden></div>
+  </section>
+
   <section class="wall-sec rv" id="wall">
-    <div class="sec-head"><span class="num">02</span><h2>Receipts of the week.</h2></div>
+    <div class="sec-head"><span class="num">03</span><h2>Receipts of the week.</h2></div>
     <p class="lede" id="wall-meta">Real calls from crypto X, printed by a GitHub Action with the Coingecko Pro API. Click one to open it.</p>
     <div class="wall" id="wall-grid"></div>
   </section>
 
   <section class="seal rv" id="seal">
-    <div class="sec-head"><span class="num">03</span><h2>Calling something yourself? <em>Seal it.</em></h2></div>
+    <div class="sec-head"><span class="num">04</span><h2>Calling something yourself? <em>Seal it.</em></h2></div>
     <div class="seal-grid">
       <div>
         <p class="lede">Posts get deleted and edited. A sealed call is a Solana transaction from your own wallet that records the token, its price right now from Coingecko data, and the time. Nobody can change it later, you included. It costs a fraction of a cent in network fees and moves no tokens.</p>
@@ -90,13 +123,31 @@
           <button id="sw" class="btn light" hidden>Connect wallet and seal</button>
           <div id="sr" class="seal-result"></div>
         </div>
+        <div class="blinkbox" id="blinkbox" hidden>
+          <p class="kicker">Or seal straight from X</p>
+          <p class="fine">Post your call with a Blink: followers with Phantom, Solflare or Backpack see a "Seal" button right in the post, and you seal it from the feed without opening this page. Enter the token above, then copy the link into your post.</p>
+          <button id="bk" class="btn ghost">Make a Blink link</button>
+          <div id="bko" class="seal-result"></div>
+        </div>
       </div>
       <div class="stamp-zone"><div class="stamp" id="stamp">SEALED<small>ON SOLANA</small><em>no edits · no deletes</em></div></div>
     </div>
   </section>
 
+  <section class="bm rv" id="bookmark">
+    <div class="sec-head"><span class="num">05</span><h2>A receipt for any post <em>in one click.</em></h2></div>
+    <div class="bm-grid">
+      <div>
+        <p class="lede">Drag this button to your bookmarks bar. Next time you see a call on X, open the post and click the bookmark: its receipt opens here.</p>
+        <a class="bm-btn" id="bml" href="#" title="Drag me to your bookmarks bar">⎙ Get the receipt</a>
+        <p class="fine">It is a one-line bookmark that sends the address of the post you are reading to this page. Nothing to install, no permissions. On a phone, share the post and paste the link above.</p>
+      </div>
+      <ol class="bm-steps"><li>Show the bookmarks bar (Ctrl/Cmd + Shift + B)</li><li>Drag <b>⎙ Get the receipt</b> onto it</li><li>Open any post on X and click it</li></ol>
+    </div>
+  </section>
+
   <section class="faq rv">
-    <div class="sec-head"><span class="num">04</span><h2>How it works</h2></div>
+    <div class="sec-head"><span class="num">06</span><h2>How it works</h2></div>
     <div class="steps">
       <div class="step"><b>01</b><h3>Read the post</h3><p>Text and time come from the public vxtwitter API. The time is also encoded in the post ID itself, so even an unreadable post has an exact timestamp.</p></div>
       <div class="step"><b>02</b><h3>Find the token</h3><p>Solana addresses beat tickers, because tickers are shared by many tokens. A ticker goes to the deepest Solana pool with that symbol, and the receipt says so.</p></div>
