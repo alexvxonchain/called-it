@@ -1,7 +1,32 @@
 {
- "generated_at": "2026-12-08T09:37:22Z",
+ "generated_at": "2026-12-08T09:40:02Z",
  "registry": "FfpSDDcrJeE4ahfBVH9wMewjohBQBzLjuPocGpCyG2w3",
  "source": "Coingecko Pro API",
- "calls": [],
- "wallets": []
+ "calls": [
+  {
+   "sig": "5P7tkbTZFRFkkvVjmsM9vFZhN3FQbYsjWaMRYCf4yTgjfkxXL1qTPZhpUrusa3gL6QrjHFSKhWw4DurikVgGgxiU",
+   "wallet": "5VntiCxDEku5vpCGSgWLboeGv8zA9sLKZP7kZ6kHapDE",
+   "block_time": 1796722754,
+   "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+   "claimed_price": 0.20130265,
+   "claimed_at": 1796722726,
+   "note": "",
+   "symbol": "JUP",
+   "name": "Jupiter",
+   "status": "ok",
+   "pool": "C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
+   "cg_price_at_seal": 0.20130264779376647,
+   "price_check": "ok",
+   "now_price": 0.20130264779376647,
+   "peak_x": 1.0,
+   "now_x": 1.0
+  }
+ ],
+ "wallets": [
+  {
+   "wallet": "5VntiCxDEku5vpCGSgWLboeGv8zA9sLKZP7kZ6kHapDE",
+   "calls": 1,
+   "median_now_x": 1.0
+  }
+ ]
 }
