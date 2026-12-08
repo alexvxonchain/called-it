@@ -43,7 +43,9 @@ export async function drawReceipt(canvas, res, { dpr = 2 } = {}) {
   if (c.holders != null) facts.push(['HOLDERS NOW', c.holders.toLocaleString('en-US') + (c.top10 != null ? `  · top 10: ${Math.round(c.top10)}%` : '')]);
   if (c.mintAuth != null || c.freezeAuth != null) facts.push(['MINT / FREEZE AUTHORITY', `${c.mintAuth ? 'mint ON' : 'mint off'} · ${c.freezeAuth ? 'freeze ON' : 'freeze off'}`]);
   if (c.gtScore != null) facts.push(['GT SCORE NOW', `${Math.round(c.gtScore)} / 100`]);
-  const H = 1404 + (facts.length ? facts.length * 44 + 70 : 0);
+  // Easter egg: the builder's own posts get a receipt too, numbers untouched.
+  const builder = (tweet.handle || '').toLowerCase() === 'alexyzone';
+  const H = 1404 + (facts.length ? facts.length * 44 + 70 : 0) + (builder ? 34 : 0);
   canvas.width = W * dpr;
   canvas.height = H * dpr;
   canvas.style.aspectRatio = `${W} / ${H}`;
@@ -187,6 +189,7 @@ export async function drawReceipt(canvas, res, { dpr = 2 } = {}) {
   y += 44;
   text(res.verdict.toUpperCase(), W / 2, y, { size: 32, weight: 700, align: 'center' });
   y += 52;
+  if (builder) { text('* yes, the builder gets a receipt too', W / 2, y - 8, { size: 17, color: FADE, align: 'center' }); y += 34; }
   rule();
 
   ctx.fillStyle = INK;

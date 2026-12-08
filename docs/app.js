@@ -86,6 +86,12 @@ $('dl').addEventListener('click', () => {
 });
 $('copy').addEventListener('click', async () => { await navigator.clipboard.writeText(location.href); $('copy').textContent = 'Copied'; setTimeout(() => ($('copy').textContent = 'Copy link'), 1500); });
 
+// ---------- paper feed bar: fills as you scroll, like tape out of the printer ----------
+const bar = document.getElementById('feedbar');
+const onScroll = () => { const h = document.documentElement; bar.style.transform = `scaleX(${Math.min(1, h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight))})`; };
+addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+
 // ---------- reveal sections on scroll ----------
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
 document.querySelectorAll('.rv').forEach((el) => io.observe(el));
@@ -98,6 +104,9 @@ function countUp(el, to, fmt, ms = 1400) {
   setTimeout(() => (el.textContent = fmt(to)), ms + 300); // background tabs pause animation frames
 }
 
+// Small token logo for the ticker and captions. Plain <img> needs no CORS, so the logo URL is used as is.
+const tk = (r) => (/^https?:/.test(r.token.image || '') ? `<img class="tk" src="${esc(r.token.image)}" alt="" onerror="this.remove()">` : '');
+
 async function gallery() {
   let g;
   try { g = await (await fetch('data/gallery.json', { cache: 'no-store' })).json(); } catch { return; }
@@ -105,7 +114,7 @@ async function gallery() {
   if (!R.length) return;
 
   // Ticker: every receipt, twice, so the loop is seamless.
-  const item = (r) => `<span><b>$${esc(r.token.symbol)}</b> @${esc(r.tweet.handle)} · peak ${fmtX(r.peakX)} · now <b class="${r.nowX >= 1 ? 'up' : 'dn'}">${fmtX(r.nowX)}</b> · ${esc(r.verdict)}</span>`;
+  const item = (r) => `<span>${tk(r)}<b>$${esc(r.token.symbol)}</b> @${esc(r.tweet.handle)} · peak ${fmtX(r.peakX)} · now <b class="${r.nowX >= 1 ? 'up' : 'dn'}">${fmtX(r.nowX)}</b> · ${esc(r.verdict)}</span>`;
   $('tick').innerHTML = R.map(item).join('') + R.map(item).join('');
 
   // Hero stats from the same receipts.
@@ -147,7 +156,7 @@ async function gallery() {
     const f = document.createElement('figure');
     f.dataset.i = k;
     f.style.transform = `rotate(${(((k * 7919) % 9) - 4) * 1.1}deg)`;
-    f.innerHTML = `<canvas width="432" height="816"></canvas><figcaption>$${esc(r.token.symbol)} · @${esc(r.tweet.handle)} · ${esc(r.verdict)}</figcaption>`;
+    f.innerHTML = `<canvas width="432" height="816"></canvas><figcaption>${tk(r)}$${esc(r.token.symbol)} · @${esc(r.tweet.handle)} · ${esc(r.verdict)}</figcaption>`;
     f.addEventListener('click', () => { out.hidden = false; out.scrollIntoView({ behavior: 'smooth' }); $('u').value = r.tweet.url; show(r, `From the receipts of the week: $${r.token.symbol}, printed ${g.generated_at.slice(0, 10)} with the ${g.source}. Print it again for live prices.`); });
     grid.appendChild(f);
     lazy.observe(f);
