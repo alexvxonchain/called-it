@@ -247,3 +247,5 @@ select { background: #17160f; color: var(--fg); border: 1px solid rgba(242, 237,
 .corner .g { color: #1f7a3d; font-weight: 700; } .corner .r { color: #c2341d; font-weight: 700; }
 .corner table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .corner td { padding: 7px 4px; border-bottom: 1px solid rgba(29, 27, 24, .14); }
+.brand .mark { width: 30px; height: 30px; display: block; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+.brand:hover .mark { transform: rotate(-10deg) scale(1.1); }
