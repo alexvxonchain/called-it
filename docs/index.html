@@ -4,75 +4,110 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Called It · paste a call from X, get the receipt</title>
-<meta name="description" content="Paste a post from X that calls a Solana token. Get the receipt: price at the call, the peak after it, and where it is now. Seal your own calls on Solana. Data by Coingecko API.">
+<meta name="description" content="Paste a post from X that calls a Solana token. Get the receipt: price at the call, the peak after it, and where it is now. Score a caller, seal your own calls on Solana. Data by Coingecko API.">
 <meta property="og:title" content="Called It">
-<meta property="og:description" content="Paste a call from X, get the receipt. Price at the call, peak after, price now. Seal your own calls on Solana.">
+<meta property="og:description" content="Paste a call from X, get the receipt. Price at the call, peak after, price now. Score a caller. Seal your own calls on Solana.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="grain" aria-hidden="true"></div>
 <header class="top">
-  <a class="brand" href="./">CALLED<span>/</span>IT</a>
-  <nav><a href="#seal">Seal a call</a><a href="ledger.html">Sealed calls</a><a href="https://github.com/alexvxonchain/called-it" target="_blank" rel="noopener">GitHub</a></nav>
+  <a class="brand" href="./"><i class="dot"></i>CALLED<span>/</span>IT</a>
+  <nav><a href="#report">Score a caller</a><a href="#wall">Receipts</a><a href="#seal">Seal a call</a><a href="ledger.html">Sealed calls</a><a href="https://github.com/alexvxonchain/called-it" target="_blank" rel="noopener">GitHub</a></nav>
 </header>
+<div class="ticker" aria-label="Latest receipts"><div class="ticker-track" id="tick"></div></div>
 
 <main>
   <section class="hero">
-    <h1>Everyone on X called it.<br><em>Get the receipt.</em></h1>
-    <p class="lede">Paste a post that calls a Solana token. Called It reads the post, finds the token, and prints what really happened: the price when the post went out, the best and worst it did after, and where it is now.</p>
-    <form id="f" class="ask" autocomplete="off">
-      <input id="u" type="text" placeholder="https://x.com/someone/status/…" aria-label="Link to a post on X" required>
-      <button id="go" type="submit">Print receipt</button>
-      <details class="more"><summary>Token not found? Pick it yourself</summary>
-        <input id="m" type="text" placeholder="Token address or $TICKER" aria-label="Token address or ticker">
-      </details>
-    </form>
-    <div class="examples" id="ex"></div>
+    <div class="blob b1"></div><div class="blob b2"></div>
+    <div class="hero-copy">
+      <p class="kicker">Receipts for calls on crypto X · Solana · Coingecko data</p>
+      <h1>Everyone<br>called it.<br><em>Get the receipt.</em></h1>
+      <p class="lede">Paste a post that calls a Solana token. Called It reads the post, finds the token, and prints what really happened: the price when the post went out, the best and worst it did after, and where it is now.</p>
+      <form id="f" class="ask" autocomplete="off">
+        <input id="u" type="text" placeholder="https://x.com/someone/status/…" aria-label="Link to a post on X" required>
+        <button id="go" type="submit">Print receipt <span aria-hidden="true">↘</span></button>
+        <details class="more"><summary>Token not found? Pick it yourself</summary>
+          <input id="m" type="text" placeholder="Token address or $TICKER" aria-label="Token address or ticker">
+        </details>
+      </form>
+      <div class="examples" id="ex"></div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="printer" aria-hidden="true">
+      <div class="printer-head"><span class="led"></span><span class="led g"></span><b>CALLED/IT · THERMAL 80MM</b></div>
+      <div class="slot"></div>
+      <div class="feed"><canvas id="demo" width="720" height="1360"></canvas></div>
+    </div>
   </section>
 
   <section class="out" id="out" hidden>
-    <div class="paper-wrap"><canvas id="rc" width="720" height="1360"></canvas></div>
+    <div class="paper-wrap"><div class="paper-feed" id="pf"><canvas id="rc" width="720" height="1360"></canvas></div></div>
     <div class="side">
+      <p class="kicker">Your receipt</p>
       <div id="status" class="status"></div>
       <div id="alts" class="alts"></div>
       <div class="actions" id="actions" hidden>
         <button id="dl" class="btn">Download PNG</button>
-        <button id="copy" class="btn">Copy link</button>
-        <a id="share" class="btn dark" target="_blank" rel="noopener">Post the receipt on X</a>
+        <button id="copy" class="btn ghost">Copy link</button>
+        <a id="share" class="btn light" target="_blank" rel="noopener">Post the receipt on X</a>
       </div>
       <div class="how" id="how"></div>
     </div>
   </section>
 
-  <section class="seal" id="seal">
-    <h2>Calling something yourself? Seal it.</h2>
-    <p class="lede">Posts get deleted and edited. A sealed call is a Solana transaction from your own wallet that records the token, its price right now from Coingecko data, and the time. Nobody can change it later, you included. It costs a fraction of a cent in network fees and moves no tokens.</p>
-    <div class="seal-box">
-      <input id="sm" type="text" placeholder="Token address or $TICKER" aria-label="Token to seal">
-      <input id="sn" type="text" maxlength="80" placeholder="Optional note, e.g. long term, or small bag" aria-label="Note">
-      <button id="sq" class="btn">Get price</button>
-      <div id="sp" class="seal-preview"></div>
-      <button id="sw" class="btn dark" hidden>Connect wallet and seal</button>
-      <div id="sr" class="seal-result"></div>
+  <section class="report rv" id="report">
+    <div class="sec-head"><span class="num">01</span><h2>Score a caller.</h2></div>
+    <p class="lede">One call is luck. Paste up to 10 posts from the same account, one per line, and get their report card: how many calls are above the call price now, the median result, the best run and the worst hit.</p>
+    <div class="report-box">
+      <textarea id="rl" rows="6" placeholder="https://x.com/someone/status/…&#10;https://x.com/someone/status/…&#10;https://x.com/someone/status/…" aria-label="Links to posts, one per line"></textarea>
+      <button id="rg" class="btn">Build report card</button>
+      <p class="fine">Posts are checked one by one on the public Coingecko onchain API, about 15 seconds each, longer if the free API is busy.</p>
+    </div>
+    <div class="card" id="card" hidden></div>
+  </section>
+
+  <section class="wall-sec rv" id="wall">
+    <div class="sec-head"><span class="num">02</span><h2>Receipts of the week.</h2></div>
+    <p class="lede" id="wall-meta">Real calls from crypto X, printed by a GitHub Action with the Coingecko Pro API. Click one to open it.</p>
+    <div class="wall" id="wall-grid"></div>
+  </section>
+
+  <section class="seal rv" id="seal">
+    <div class="sec-head"><span class="num">03</span><h2>Calling something yourself? <em>Seal it.</em></h2></div>
+    <div class="seal-grid">
+      <div>
+        <p class="lede">Posts get deleted and edited. A sealed call is a Solana transaction from your own wallet that records the token, its price right now from Coingecko data, and the time. Nobody can change it later, you included. It costs a fraction of a cent in network fees and moves no tokens.</p>
+        <div class="seal-box">
+          <input id="sm" type="text" placeholder="Token address or $TICKER" aria-label="Token to seal">
+          <input id="sn" type="text" maxlength="80" placeholder="Optional note, e.g. long term, or small bag" aria-label="Note">
+          <button id="sq" class="btn">Get price</button>
+          <div id="sp" class="seal-preview"></div>
+          <button id="sw" class="btn light" hidden>Connect wallet and seal</button>
+          <div id="sr" class="seal-result"></div>
+        </div>
+      </div>
+      <div class="stamp-zone"><div class="stamp" id="stamp">SEALED<small>ON SOLANA</small><em>no edits · no deletes</em></div></div>
     </div>
   </section>
 
-  <section class="faq">
-    <h2>How it works</h2>
-    <ol>
-      <li><b>Read the post.</b> The text and time come from the public vxtwitter API. The time is also encoded in the post ID itself, so even an unreadable post still has an exact timestamp.</li>
-      <li><b>Find the token.</b> Solana addresses in the post win over tickers, because tickers are shared by many tokens. A ticker is matched to the deepest Solana pool with that symbol, and the receipt says so.</li>
-      <li><b>Price the call.</b> The 1-minute candle that contains the post gives the price at the call. Candles after it give the peak, the low and the price now. All from Coingecko onchain data.</li>
-      <li><b>Seal your own.</b> A Memo transaction on Solana stores the call, and the <a href="ledger.html">sealed calls page</a> scores every sealed call against Coingecko prices every hour.</li>
-    </ol>
-    <p class="fine">A receipt is a record of what a price did, not a judgement of a person and not advice. Peak prices are candle highs and may not have been reachable for size.</p>
+  <section class="faq rv">
+    <div class="sec-head"><span class="num">04</span><h2>How it works</h2></div>
+    <div class="steps">
+      <div class="step"><b>01</b><h3>Read the post</h3><p>Text and time come from the public vxtwitter API. The time is also encoded in the post ID itself, so even an unreadable post has an exact timestamp.</p></div>
+      <div class="step"><b>02</b><h3>Find the token</h3><p>Solana addresses beat tickers, because tickers are shared by many tokens. A ticker goes to the deepest Solana pool with that symbol, and the receipt says so.</p></div>
+      <div class="step"><b>03</b><h3>Price the call</h3><p>The 1-minute candle that contains the post is the price at the call. Pump.fun calls are priced on the bonding curve, then on the AMM pool once it exists. All Coingecko onchain data.</p></div>
+      <div class="step"><b>04</b><h3>Seal your own</h3><p>A Memo transaction on Solana stores the call. The <a href="ledger.html">sealed calls page</a> checks every memo price against Coingecko and scores it every hour.</p></div>
+    </div>
+    <p class="fine">A receipt is a record of what a price did, not a judgement of a person and not advice. Peak prices are candle highs and may not have been reachable for size. Holders, top 10 share, authorities and GT score are values now, not at the time of the call.</p>
   </section>
 </main>
 
-<footer>Built for the Long Tail Solana hackathon by Coingecko API × Superteam. Data by <a href="https://www.coingecko.com/en/api?utm_source=calledit&utm_medium=referral" target="_blank" rel="noopener">Coingecko API</a> and <a href="https://www.geckoterminal.com/?utm_source=calledit&utm_medium=referral" target="_blank" rel="noopener">GeckoTerminal</a>. Made by <a href="https://x.com/AlexyzOne" target="_blank" rel="noopener">@AlexyzOne</a>.</footer>
+<footer><span>Built for the Long Tail Solana hackathon by Coingecko API × Superteam.</span><span>Data by <a href="https://www.coingecko.com/en/api?utm_source=calledit&utm_medium=referral" target="_blank" rel="noopener">Coingecko API</a> and <a href="https://www.geckoterminal.com/?utm_source=calledit&utm_medium=referral" target="_blank" rel="noopener">GeckoTerminal</a>. Made by <a href="https://x.com/AlexyzOne" target="_blank" rel="noopener">@AlexyzOne</a>.</span></footer>
 
 <script type="module" src="app.js"></script>
 </body>

@@ -6,16 +6,17 @@
 <title>Sealed calls · Called It</title>
 <meta name="description" content="Every call sealed on Solana, checked against Coingecko prices and scored every hour.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="grain" aria-hidden="true"></div>
 <header class="top">
-  <a class="brand" href="./">CALLED<span>/</span>IT</a>
-  <nav><a href="./#seal">Seal a call</a><a href="ledger.html">Sealed calls</a><a href="https://github.com/alexvxonchain/called-it" target="_blank" rel="noopener">GitHub</a></nav>
+  <a class="brand" href="./"><i class="dot"></i>CALLED<span>/</span>IT</a>
+  <nav><a href="./#report">Score a caller</a><a href="./#wall">Receipts</a><a href="./#seal">Seal a call</a><a href="ledger.html">Sealed calls</a><a href="https://github.com/alexvxonchain/called-it" target="_blank" rel="noopener">GitHub</a></nav>
 </header>
 <main>
-  <section class="hero" style="padding-bottom:10px">
+  <section class="hero single">
     <h1>Sealed calls.<br><em>No edits, no deletes.</em></h1>
     <p class="lede">Every call here was sealed from the caller's own wallet in a Solana transaction. Each hour a GitHub Action reads them from the chain, checks the price in the memo against the Coingecko candle at the block time, and scores the call against the price now.</p>
     <p class="lede" id="meta"></p>

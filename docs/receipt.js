@@ -1,5 +1,5 @@
 // Draws a call receipt on a canvas, styled like a thermal till receipt. The same canvas is the PNG people share.
-import { fmtAgo, fmtPct, fmtPrice, fmtX } from './engine.js';
+import { fmtAgo, fmtPct, fmtPrice, fmtUsd, fmtX } from './engine.js';
 
 const W = 720, PAD = 46, INK = '#1d1b18', FADE = '#7b766d', PAPER = '#f6f3ec', RED = '#c2341d', GREEN = '#1f7a3d';
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
@@ -32,11 +32,17 @@ function barcode(ctx, x, y, w, h, seed) {
   }
 }
 
-export async function drawReceipt(canvas, res) {
+export async function drawReceipt(canvas, res, { dpr = 2 } = {}) {
   const { tweet, token: tok } = res;
-  const lines = [];
-  const H = 1360;
-  const dpr = 2;
+  // Context: what kind of bet the call was. Only the facts the data has.
+  const c = res.ctx || {};
+  const facts = [];
+  if (c.ageAtCall != null && c.ageAtCall >= 0) facts.push(['TOKEN AGE AT CALL', c.ageAtCall < 3600 ? `${Math.max(1, Math.round(c.ageAtCall / 60))} min` : fmtAgo(c.ageAtCall)]);
+  if (res.vol1 != null) facts.push([`VOLUME, 1ST ${res.vol1Span === 'day' ? 'DAY' : 'HOUR'} AFTER`, fmtUsd(res.vol1)]);
+  if (c.holders != null) facts.push(['HOLDERS NOW', c.holders.toLocaleString('en-US') + (c.top10 != null ? `  · top 10: ${Math.round(c.top10)}%` : '')]);
+  if (c.mintAuth != null || c.freezeAuth != null) facts.push(['MINT / FREEZE AUTHORITY', `${c.mintAuth ? 'mint ON' : 'mint off'} · ${c.freezeAuth ? 'freeze ON' : 'freeze off'}`]);
+  if (c.gtScore != null) facts.push(['GT SCORE NOW', `${Math.round(c.gtScore)} / 100`]);
+  const H = 1360 + (facts.length ? facts.length * 44 + 70 : 0);
   canvas.width = W * dpr;
   canvas.height = H * dpr;
   canvas.style.aspectRatio = `${W} / ${H}`;
@@ -140,6 +146,14 @@ export async function drawReceipt(canvas, res) {
   ctx.lineTo(cx + cw, Y(res.entry));
   ctx.stroke();
   ctx.setLineDash([]);
+  // Volume as faint bars along the bottom of the chart.
+  const vol = res.vol || [];
+  const vmax = Math.max(...vol, 0);
+  if (vmax > 0) {
+    ctx.fillStyle = 'rgba(29,27,24,.13)';
+    const bw = Math.max(1.5, cw / pts.length - 1);
+    pts.forEach(([t], i) => { const vh = (vol[i] / vmax) * 52; ctx.fillRect(X(Math.max(t, t0)), top + ch - vh, bw, vh); });
+  }
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3;
   ctx.beginPath();
@@ -156,6 +170,14 @@ export async function drawReceipt(canvas, res) {
   y += 44;
   rule();
 
+  if (facts.length) {
+    text('CONTEXT', PAD, y, { size: 20, weight: 700, color: FADE });
+    y += 44;
+    for (const [k, v] of facts) row(k, v, { size: 21, weight: 600 });
+    y += 4;
+    rule();
+  }
+
   text('VERDICT', W / 2, y, { size: 20, color: FADE, align: 'center' });
   y += 44;
   text(res.verdict.toUpperCase(), W / 2, y, { size: 32, weight: 700, align: 'center' });
@@ -168,6 +190,5 @@ export async function drawReceipt(canvas, res) {
   text('Data by Coingecko API · GeckoTerminal', W / 2, y, { size: 18, color: FADE, align: 'center' });
   y += 28;
   text('A record of what happened, not advice.', W / 2, y, { size: 18, color: FADE, align: 'center' });
-  lines.push(y);
   return canvas;
 }

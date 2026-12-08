@@ -3,6 +3,10 @@
 // tweets from the public vxtwitter API. No keys.
 
 export const GT = 'https://api.geckoterminal.com/api/v2';
+// Where onchain data comes from. The browser uses the public GeckoTerminal API; the gallery job swaps in the
+// Coingecko Pro API (same paths under /api/v3/onchain) with its key in a header.
+export const API = { base: GT, headers: {} };
+export function useApi(base, headers = {}) { API.base = base; API.headers = headers; }
 const VX = 'https://api.vxtwitter.com';
 const B58 = /[1-9A-HJ-NP-Za-km-z]{32,44}/g;
 const CASHTAG = /\$([A-Za-z][A-Za-z0-9]{1,11})\b/g;
@@ -11,10 +15,23 @@ const SKIP = new Set(['USD', 'USDC', 'USDT', 'SOL', 'BTC', 'ETH']);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// The public API allows about 30 calls a minute: space calls to it so a long run never hits the limit.
+let nextSlot = 0;
+async function pace(url) {
+  if (!url.startsWith(GT)) return;
+  const now = Date.now(), at = Math.max(now, nextSlot);
+  nextSlot = at + 2100;
+  if (at > now) await sleep(at - now);
+}
+
 async function getJSON(url, tries = 6) {
   for (let i = 0; i < tries; i++) {
-    const r = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (r.status === 429) { await sleep(4000 * (i + 1)); continue; }
+    await pace(url);
+    let r;
+    // A 429 from the public API carries no CORS header, so in a browser it surfaces as a network error: same backoff.
+    try { r = await fetch(url, { headers: { Accept: 'application/json', ...(url.startsWith(API.base) ? API.headers : {}) } }); }
+    catch (e) { if (i === tries - 1) throw new Error('the data API is busy (rate limit), try again in a minute'); await sleep(5000 * (i + 1)); continue; }
+    if (r.status === 429) { await sleep(5000 * (i + 1)); continue; }
     if (r.status === 404) return null;
     if (!r.ok) throw new Error(`${r.status} on ${url.split('?')[0]}`);
     return r.json();
@@ -35,7 +52,7 @@ export async function fetchTweet(url) {
   const p = parseTweetUrl(url);
   if (!p) throw new Error('That does not look like a link to a post on X');
   let d = null;
-  try { d = await getJSON(`${VX}/${p.handle || 'i'}/status/${p.id}`); } catch { d = null; }
+  try { d = await getJSON(`${VX}/${p.handle || 'i'}/status/${p.id}`, 2); } catch { d = null; }
   return {
     id: p.id,
     url: `https://x.com/${(d && d.user_screen_name) || p.handle || 'i'}/status/${p.id}`,
@@ -67,14 +84,14 @@ const poolInfo = (p) => ({
 
 // Address -> token and its deepest pool. Accepts a mint or a pool address.
 export async function resolveAddress(addr) {
-  const t = await getJSON(`${GT}/networks/solana/tokens/${addr}`);
+  const t = await getJSON(`${API.base}/networks/solana/tokens/${addr}`);
   if (t && t.data) {
-    const pl = await getJSON(`${GT}/networks/solana/tokens/${addr}/pools?page=1&include=dex`);
-    const pools = (pl && pl.data ? pl.data : []).map(poolInfo).sort((a, b) => b.liquidity - a.liquidity);
+    const pl = await getJSON(`${API.base}/networks/solana/tokens/${addr}/pools?page=1&include=dex`);
+    const pools = (pl && pl.data ? pl.data : []).map(poolInfo).sort((a, b) => isCurve(a) - isCurve(b) || b.liquidity - a.liquidity);
     if (!pools.length) return null;
     return { mint: addr, symbol: t.data.attributes.symbol, name: t.data.attributes.name, image: t.data.attributes.image_url, pool: pools[0], pools, exact: true };
   }
-  const p = await getJSON(`${GT}/networks/solana/pools/${addr}?include=base_token`);
+  const p = await getJSON(`${API.base}/networks/solana/pools/${addr}?include=base_token`);
   if (p && p.data) {
     const bt = (p.included || []).find((x) => x.type === 'token');
     const pi = poolInfo(p.data);
@@ -86,18 +103,22 @@ export async function resolveAddress(addr) {
 // The pool to price the call from: the deepest pool that already existed when the post went out.
 // Launchpad tokens often traded on a bonding curve at the time of the call and moved to an AMM pool later:
 // then the curve prices the call and the deepest pool takes over from the moment it was created.
+// Launchpad bonding curves. After a token graduates its curve keeps a stale liquidity figure, so curves always
+// rank below real AMM pools.
+const isCurve = (p) => /pump-fun|launchlab|dbc|moonshot|boop|bonk-fun|letsbonk/i.test(p.dex || '');
 export function pickPools(tok, t0) {
   const all = tok.pools || [tok.pool];
-  const existed = all.filter((p) => !p.created || p.created <= t0 + 60);
-  const deepest = all[0];
+  const ranked = [...all.filter((p) => !isCurve(p)), ...all.filter(isCurve)];
+  const deepest = ranked[0];
+  const existed = ranked.filter((p) => !p.created || p.created <= t0 + 60);
   if (!existed.length) return { first: deepest, then: null };
-  const first = existed.includes(deepest) ? deepest : existed.sort((a, b) => b.liquidity - a.liquidity)[0];
+  const first = existed[0];
   return { first, then: first === deepest ? null : deepest };
 }
 
 // Cashtag -> the deepest Solana pool whose base token has that symbol. Not exact: several tokens share tickers.
 export async function resolveTicker(sym) {
-  const s = await getJSON(`${GT}/search/pools?query=${encodeURIComponent(sym)}&network=solana&include=base_token`);
+  const s = await getJSON(`${API.base}/search/pools?query=${encodeURIComponent(sym)}&network=solana&include=base_token`);
   if (!s || !s.data) return null;
   const toks = Object.fromEntries((s.included || []).filter((x) => x.type === 'token').map((x) => [x.id, x.attributes]));
   const pools = s.data
@@ -111,7 +132,7 @@ export async function resolveTicker(sym) {
 }
 
 async function ohlcv(pool, tf, agg, before, limit = 1000) {
-  const u = `${GT}/networks/solana/pools/${pool}/ohlcv/${tf}?aggregate=${agg}&limit=${limit}&currency=usd&token=base${before ? `&before_timestamp=${Math.floor(before)}` : ''}`;
+  const u = `${API.base}/networks/solana/pools/${pool}/ohlcv/${tf}?aggregate=${agg}&limit=${limit}&currency=usd&token=base${before ? `&before_timestamp=${Math.floor(before)}` : ''}`;
   const d = await getJSON(u);
   return d && d.data ? d.data.attributes.ohlcv_list : [];
 }
@@ -147,7 +168,7 @@ export async function buildReceipt(pool, t0, then = null) {
   after = after.filter((c) => c[0] >= t0 - step + 1).sort((a, b) => a[0] - b[0]);
   if (!after.length) return { error: 'no trades after the post' };
   // The first candle can start before the post: never let its high or low count.
-  const series = after.map((c, i) => ({ t: c[0], h: i === 0 ? Math.max(entry, c[4]) : c[2], l: i === 0 ? Math.min(entry, c[4]) : c[3], c: c[4] }));
+  const series = after.map((c, i) => ({ t: c[0], h: i === 0 ? Math.max(entry, c[4]) : c[2], l: i === 0 ? Math.min(entry, c[4]) : c[3], c: c[4], v: Number(c[5] || 0) }));
   let peak = series[0], low = series[0];
   for (const s of series) { if (s.h > peak.h) peak = s; if (s.l < low.l) low = s; }
   const last = series[series.length - 1];
@@ -157,6 +178,10 @@ export async function buildReceipt(pool, t0, then = null) {
     low: low.l, lowAt: Math.max(low.t, t0), lowX: low.l / entry,
     now: last.c, nowAt: last.t, nowX: last.c / entry,
     chart: series.map((s) => [s.t, s.c]),
+    vol: series.map((s) => s.v),
+    // Volume traded in the first hour after the post (first day for old calls, read from daily candles).
+    vol1: series.filter((s) => s.t < t0 + (tf === 'day' ? 86400 : 3600)).reduce((a, s) => a + s.v, 0),
+    vol1Span: tf === 'day' ? 'day' : 'hour',
     candle: tf === 'minute' ? '5m' : tf === 'hour' ? '1h' : '1d',
   };
 }
@@ -186,6 +211,26 @@ export function fmtAgo(sec) {
   return `${Math.round(s / 86400)}d`;
 }
 
+// What the token looked like: holders, top 10 share, GT score, authorities. These are values now, not at the call.
+export async function tokenInfo(mint) {
+  try {
+    const d = await getJSON(`${API.base}/networks/solana/tokens/${mint}/info`);
+    const a = d && d.data && d.data.attributes;
+    if (!a) return null;
+    const h = a.holders || {};
+    return {
+      holders: h.count != null ? Number(h.count) : null,
+      top10: h.distribution_percentage && h.distribution_percentage.top_10 != null ? Number(h.distribution_percentage.top_10) : null,
+      gtScore: a.gt_score != null ? Number(a.gt_score) : null,
+      mintAuth: a.mint_authority ? a.mint_authority !== 'no' : null,
+      freezeAuth: a.freeze_authority ? a.freeze_authority !== 'no' : null,
+      honeypot: a.is_honeypot === 'yes' ? true : a.is_honeypot === 'no' ? false : null,
+    };
+  } catch { return null; }
+}
+
+export const fmtUsd = (v) => (!isFinite(v) ? '?' : v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : `$${Math.round(v)}`);
+
 // One call from start to finish. `pick` overrides which token to check (an address or a ticker).
 export async function check(url, pick) {
   const tw = await fetchTweet(url);
@@ -200,5 +245,9 @@ export async function check(url, pick) {
   const pp = pickPools(tok, tw.time);
   tok.pricedFrom = pp.first;
   const r = await buildReceipt(pp.first.address, tw.time, pp.then);
-  return { tweet: tw, candidates: cand, token: tok, picked: !!pick, ...r, verdict: r.error ? null : verdict(r) };
+  const info = r.error ? null : await tokenInfo(tok.mint);
+  // Age of the token's first pool when the post went out: a call 4 minutes after launch is a different bet.
+  const born = Math.min(...(tok.pools || [tok.pool]).map((p) => p.created || Infinity));
+  const ctx = { ageAtCall: isFinite(born) ? tw.time - born : null, ...(info || {}) };
+  return { tweet: tw, candidates: cand, token: tok, picked: !!pick, ...r, ctx, verdict: r.error ? null : verdict(r) };
 }

@@ -16,6 +16,11 @@ const curve = { address: 'curve', liquidity: 0, created: 100 };
 const amm = { address: 'amm', liquidity: 5e5, created: 500 };
 assert.deepEqual(pickPools({ pools: [amm, curve] }, 200), { first: curve, then: amm });
 assert.deepEqual(pickPools({ pools: [amm, curve] }, 900), { first: amm, then: null });
+// Graduated pump.fun token: the curve's stale liquidity is higher, but trades after graduation are on the AMM.
+const pf = { address: 'pf', dex: 'pump-fun', liquidity: 8508, created: 100 };
+const ps = { address: 'ps', dex: 'pumpswap', liquidity: 2657, created: 500 };
+assert.deepEqual(pickPools({ pools: [pf, ps] }, 900), { first: ps, then: null });
+assert.deepEqual(pickPools({ pools: [pf, ps] }, 300), { first: pf, then: ps });
 
 assert.equal(verdict({ peakX: 1.9, nowX: 0.15, lowX: 0.1 }), 'Pumped, then dumped');
 assert.equal(verdict({ peakX: 1.0, nowX: 0.04, lowX: 0.04 }), 'Straight down from the call');

@@ -1,0 +1,36 @@
+name: gallery
+
+on:
+  schedule:
+    - cron: "17 6 * * *"   # daily
+  workflow_dispatch:
+  push:
+    paths: ["gallery/calls.json"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-commits
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Print receipts of the week with the Coingecko Pro API
+        env:
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+        run: node scripts/gallery.mjs
+      - name: Commit the gallery
+        run: |
+          git config user.name "called-it bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/data/gallery.json
+          git diff --cached --quiet || git commit -m "gallery: $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase && git push

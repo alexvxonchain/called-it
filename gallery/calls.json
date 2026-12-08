@@ -1,0 +1,54 @@
+{
+  "about": "Public posts on X that called a Solana token. The gallery job prints a receipt for each one with the Coingecko Pro API. Add a post: append its link (and the mint if the post only has a ticker).",
+  "calls": [
+    {
+      "url": "https://x.com/SolVanta/status/2125450388849508621"
+    },
+    {
+      "url": "https://x.com/bitecong/status/2110006613700718744"
+    },
+    {
+      "url": "https://x.com/bitecong/status/2117658274187358488"
+    },
+    {
+      "url": "https://x.com/bitecong/status/2110749415703196123"
+    },
+    {
+      "url": "https://x.com/bitecong/status/2106923961670042029"
+    },
+    {
+      "url": "https://x.com/bitecong/status/2117645803313647741"
+    },
+    {
+      "url": "https://x.com/bitecong/status/2105912351291740545"
+    },
+    {
+      "url": "https://x.com/bitecong/status/2111462941556101422"
+    },
+    {
+      "url": "https://x.com/bitecong/status/2110848980544528863"
+    },
+    {
+      "url": "https://x.com/Sol_Kinetix/status/2130027221557346701"
+    },
+    {
+      "url": "https://x.com/THE_ECHELON1/status/2128921125300347034"
+    },
+    {
+      "url": "https://x.com/Solalmighty001/status/2116759236793532818",
+      "mint": "J84L4fxm3WwKvxWYzcRwV1fgLyTTUGHZomX7VurSpump"
+    },
+    {
+      "url": "https://x.com/alicharts/status/2105741365292249360"
+    },
+    {
+      "url": "https://x.com/theunipcs/status/2096294283431092537"
+    },
+    {
+      "url": "https://x.com/bitecong/status/2111949972522582143"
+    },
+    {
+      "url": "https://x.com/bitecong/status/2110848953755541626"
+    }
+  ]
+}

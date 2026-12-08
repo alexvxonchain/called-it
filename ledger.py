@@ -105,14 +105,20 @@ def find_seals(known):
 
 
 def token_pools(mint):
-    d = cg(f"/networks/solana/tokens/{mint}/pools?page=1")
+    d = cg(f"/networks/solana/tokens/{mint}/pools?page=1&include=dex")
     pools = []
     for p in (d or {}).get("data", []):
         a = p["attributes"]
         created = a.get("pool_created_at")
-        pools.append({"address": a["address"], "name": a["name"], "liquidity": float(a.get("reserve_in_usd") or 0),
+        dex = (((p.get("relationships") or {}).get("dex") or {}).get("data") or {}).get("id", "")
+        pools.append({"address": a["address"], "name": a["name"], "liquidity": float(a.get("reserve_in_usd") or 0), "dex": dex,
                       "created": int(time.mktime(time.strptime(created[:19], "%Y-%m-%dT%H:%M:%S"))) - time.timezone if created else 0})
-    return sorted(pools, key=lambda x: -x["liquidity"])
+    # Launchpad curves keep a stale liquidity figure after graduation: rank them below real AMM pools.
+    return sorted(pools, key=lambda x: (is_curve(x), -x["liquidity"]))
+
+
+def is_curve(p):
+    return any(k in (p.get("dex") or "") for k in ("pump-fun", "launchlab", "dbc", "moonshot", "boop", "bonk-fun", "letsbonk"))
 
 
 def candles(pool, tf, agg, before, limit=1000):
