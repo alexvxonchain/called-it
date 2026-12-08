@@ -79,6 +79,7 @@ function countUp(el, to, fmt, ms = 1400) {
   const t0 = performance.now();
   const step = (t) => { const k = Math.min(1, (t - t0) / ms); el.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
+  setTimeout(() => (el.textContent = fmt(to)), ms + 300); // background tabs pause animation frames
 }
 
 async function gallery() {
