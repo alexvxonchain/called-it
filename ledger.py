@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Sealed calls ledger.
 
-Finds every call sealed on Solana (transactions that reference the Call Receipts registry key and carry a
-`callreceipts:v1|...` memo), checks the price written in each memo against Coingecko onchain data at the
+Finds every call sealed on Solana (transactions that reference the Called It registry key and carry a
+`calledit:v1|...` memo), checks the price written in each memo against Coingecko onchain data at the
 block time, and scores every call against the price now. Writes docs/data/ledger.json for the static page.
 
 Uses the Coingecko Pro API when COINGECKO_API_KEY is set (GitHub secret), otherwise the GeckoTerminal public
@@ -18,7 +18,7 @@ import urllib.request
 from pathlib import Path
 
 REGISTRY = "FfpSDDcrJeE4ahfBVH9wMewjohBQBzLjuPocGpCyG2w3"
-PREFIX = "callreceipts:v1"
+PREFIX = "calledit:v1"
 RPC = os.environ.get("SOLANA_RPC", "https://solana-rpc.publicnode.com")
 KEY = os.environ.get("COINGECKO_API_KEY", "").strip()
 CG = "https://pro-api.coingecko.com/api/v3/onchain" if KEY else "https://api.geckoterminal.com/api/v2"
@@ -31,7 +31,7 @@ def http(url, body=None, headers=None, tries=6):
     for i in range(tries):
         req = urllib.request.Request(url, data=json.dumps(body).encode() if body else None,
                                      headers={"Accept": "application/json", "Content-Type": "application/json",
-                                              "User-Agent": "call-receipts/1.0", **(headers or {})})
+                                              "User-Agent": "called-it/1.0", **(headers or {})})
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
                 return json.load(r)
@@ -61,10 +61,10 @@ def rpc(method, params):
 
 
 def parse_memo(text):
-    """callreceipts:v1|<mint>|<price usd>|<unix time>|<note>  ->  dict, or None if it is not a valid seal."""
+    """calledit:v1|<mint>|<price usd>|<unix time>|<note>  ->  dict, or None if it is not a valid seal."""
     if not text:
         return None
-    # The RPC prefixes memo logs with their length, e.g. "[66] callreceipts:v1|..."
+    # The RPC prefixes memo logs with their length, e.g. "[66] calledit:v1|..."
     text = text[text.find(PREFIX):] if PREFIX in text else ""
     parts = text.split("|")
     if len(parts) < 4 or parts[0] != PREFIX:

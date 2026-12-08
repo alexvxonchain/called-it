@@ -1,14 +1,14 @@
-# Call Receipts
+# Called It
 
 **Everyone on X called it. Get the receipt.**
 
-Paste a post from X that calls a Solana token. Call Receipts reads the post, finds the token and prints what really happened: the price when the post went out, the best and worst it did after, and where it is now. Calling something yourself? Seal it on Solana from your own wallet, and the call can never be edited or deleted.
+Paste a post from X that calls a Solana token. Called It reads the post, finds the token and prints what really happened: the price when the post went out, the best and worst it did after, and where it is now. Calling something yourself? Seal it on Solana from your own wallet, and the call can never be edited or deleted.
 
-Live: https://alexyz.xyz/call-receipts/
+Live: https://alexyz.xyz/called-it/
 
 Built for the **Long Tail Solana Hackathon** by Coingecko API × Superteam, track: **Consumer Apps**. Started from scratch during the hackathon: first commit on 2026-12-08, every change since is in the git history.
 
-Data by [Coingecko API](https://www.coingecko.com/en/api?utm_source=callreceipts&utm_medium=referral) and [GeckoTerminal](https://www.geckoterminal.com/?utm_source=callreceipts&utm_medium=referral).
+Data by [Coingecko API](https://www.coingecko.com/en/api?utm_source=calledit&utm_medium=referral) and [GeckoTerminal](https://www.geckoterminal.com/?utm_source=calledit&utm_medium=referral).
 
 ## The problem
 
@@ -23,8 +23,8 @@ Crypto X runs on calls: a ticker or a contract address and a few rocket emojis. 
    - Launchpad tokens: if the token was still on a bonding curve when the post went out, the curve prices the call and the AMM pool takes over from the minute it was created, so pump.fun calls are not priced from a pool that did not exist yet.
    - Peak, low and now: candles after the post (5-minute, hourly or daily depending on age). The first candle never counts its pre-post high or low.
 4. **A shareable receipt.** Drawn on a canvas like a thermal till receipt: caller, time, token, pool, price at call, peak, low, now, a price line since the call and a verdict ("Pumped, then dumped", "It ran", "Straight down from the call"…). Download the PNG, copy a link (`?p=<post id>&h=<handle>&m=<mint>`) or post it on X.
-5. **Seal your own call on Solana.** Pick a token, the page fetches its price now, and your wallet signs one transaction with a Memo: `callreceipts:v1|<mint>|<price>|<unix time>|<note>`. No tokens move; the only cost is the network fee.
-6. **Sealed calls ledger.** Every hour a GitHub Action reads all sealed calls from Solana, checks the price written in each memo against the Coingecko candle at the block time (a call with a made-up price is marked as a mismatch and does not count), and scores each call and each wallet against the price now: https://alexyz.xyz/call-receipts/ledger.html
+5. **Seal your own call on Solana.** Pick a token, the page fetches its price now, and your wallet signs one transaction with a Memo: `calledit:v1|<mint>|<price>|<unix time>|<note>`. No tokens move; the only cost is the network fee.
+6. **Sealed calls ledger.** Every hour a GitHub Action reads all sealed calls from Solana, checks the price written in each memo against the Coingecko candle at the block time (a call with a made-up price is marked as a mismatch and does not count), and scores each call and each wallet against the price now: https://alexyz.xyz/called-it/ledger.html
 
 A receipt is a record of what a price did, not a judgement of a person and not advice. Peaks are candle highs and may not have been reachable for size.
 
@@ -67,8 +67,8 @@ flowchart LR
 The site is static. No build step.
 
 ```bash
-git clone https://github.com/alexvxonchain/call-receipts
-cd call-receipts
+git clone https://github.com/alexvxonchain/called-it
+cd called-it
 python -m http.server 8098 --directory docs   # open http://localhost:8098
 ```
 

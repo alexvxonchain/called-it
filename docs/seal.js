@@ -2,7 +2,7 @@
 // The same transaction carries a read-only reference key (the Solana Pay pattern), so every sealed call can be found
 // with getSignaturesForAddress(REGISTRY). Nothing is transferred: the only cost is the network fee.
 export const REGISTRY = 'FfpSDDcrJeE4ahfBVH9wMewjohBQBzLjuPocGpCyG2w3';
-export const MEMO_PREFIX = 'callreceipts:v1';
+export const MEMO_PREFIX = 'calledit:v1';
 const MEMO_PROGRAM = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
 const RPC = 'https://solana-rpc.publicnode.com';
 
@@ -12,7 +12,7 @@ function provider() {
   return p;
 }
 
-// callreceipts:v1|<mint>|<price usd>|<unix time>|<note>
+// calledit:v1|<mint>|<price usd>|<unix time>|<note>
 export function buildMemo(tok, note) {
   const clean = (note || '').replace(/[|\n\r]/g, ' ').slice(0, 80);
   return [MEMO_PREFIX, tok.mint, String(Number(tok.price.toPrecision(8))), String(tok.at), clean].join('|');

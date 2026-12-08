@@ -80,7 +80,7 @@ export async function drawReceipt(canvas, res) {
 
   text('CALL RECEIPT', W / 2, y, { size: 44, weight: 700, align: 'center' });
   y += 38;
-  text(`No. ${tweet.id.slice(-8)}   ·   alexyz.xyz/call-receipts`, W / 2, y, { size: 19, color: FADE, align: 'center' });
+  text(`No. ${tweet.id.slice(-8)}   ·   alexyz.xyz/called-it`, W / 2, y, { size: 19, color: FADE, align: 'center' });
   y += 44;
   rule(false);
 

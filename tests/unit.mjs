@@ -24,5 +24,5 @@ assert.equal(fmtPrice(0.000001643), '$0.000001643');
 assert.equal(fmtX(1.234), '1.23x');
 
 const memo = buildMemo({ mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN', price: 0.18938346368, at: 1796700000 }, 'long | term');
-assert.equal(memo, 'callreceipts:v1|JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN|0.18938346|1796700000|long   term');
+assert.equal(memo, 'calledit:v1|JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN|0.18938346|1796700000|long   term');
 console.log('engine + seal: all tests pass');

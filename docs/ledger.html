@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sealed calls · Call Receipts</title>
+<title>Sealed calls · Called It</title>
 <meta name="description" content="Every call sealed on Solana, checked against Coingecko prices and scored every hour.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
@@ -11,8 +11,8 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="./">CALL<span>/</span>RECEIPTS</a>
-  <nav><a href="./#seal">Seal a call</a><a href="ledger.html">Sealed calls</a><a href="https://github.com/alexvxonchain/call-receipts" target="_blank" rel="noopener">GitHub</a></nav>
+  <a class="brand" href="./">CALLED<span>/</span>IT</a>
+  <nav><a href="./#seal">Seal a call</a><a href="ledger.html">Sealed calls</a><a href="https://github.com/alexvxonchain/called-it" target="_blank" rel="noopener">GitHub</a></nav>
 </header>
 <main>
   <section class="hero" style="padding-bottom:10px">
@@ -29,9 +29,9 @@
     <h2>Every call</h2>
     <table class="ledger" id="calls"></table>
   </section>
-  <p class="fine" style="margin:30px 0 60px">A record of what prices did, not advice. Registry key <code id="reg"></code>: any transaction that references it with a <code>callreceipts:v1</code> memo is a sealed call.</p>
+  <p class="fine" style="margin:30px 0 60px">A record of what prices did, not advice. Registry key <code id="reg"></code>: any transaction that references it with a <code>calledit:v1</code> memo is a sealed call.</p>
 </main>
-<footer>Data by <a href="https://www.coingecko.com/en/api?utm_source=callreceipts&utm_medium=referral" target="_blank" rel="noopener">Coingecko API</a>. Raw data: <a href="data/ledger.json">ledger.json</a>. Made by <a href="https://x.com/AlexyzOne" target="_blank" rel="noopener">@AlexyzOne</a>.</footer>
+<footer>Data by <a href="https://www.coingecko.com/en/api?utm_source=calledit&utm_medium=referral" target="_blank" rel="noopener">Coingecko API</a>. Raw data: <a href="data/ledger.json">ledger.json</a>. Made by <a href="https://x.com/AlexyzOne" target="_blank" rel="noopener">@AlexyzOne</a>.</footer>
 <script type="module">
 import { fmtPrice, fmtX } from './engine.js';
 const short = (a) => `${a.slice(0, 4)}…${a.slice(-4)}`;

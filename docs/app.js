@@ -41,7 +41,7 @@ async function run(url, pick) {
     const link = shareUrl(res);
     history.replaceState(null, '', link);
     $('share').href = `https://x.com/intent/post?text=${encodeURIComponent(`Call receipt for $${t.symbol}: ${res.verdict.toLowerCase()}`)}&url=${encodeURIComponent(link)}`;
-    $('how').innerHTML = `Price at the call is the 1-minute candle at ${new Date(res.tweet.time * 1000).toISOString().slice(11, 16)} UTC${res.gapMin > 1 ? ` (last trade ${res.gapMin} min before the post)` : ''} in pool <code>${(t.pricedFrom || t.pool).address.slice(0, 6)}…</code> (${(t.pricedFrom || t.pool).name}, $${Math.round(t.pool.liquidity).toLocaleString('en-US')} liquidity now). Peak and low use ${res.candle} candle highs and lows after the post. <a href="https://www.geckoterminal.com/solana/pools/${t.pool.address}?utm_source=callreceipts&utm_medium=referral" target="_blank" rel="noopener">Open the pool</a>.`;
+    $('how').innerHTML = `Price at the call is the 1-minute candle at ${new Date(res.tweet.time * 1000).toISOString().slice(11, 16)} UTC${res.gapMin > 1 ? ` (last trade ${res.gapMin} min before the post)` : ''} in pool <code>${(t.pricedFrom || t.pool).address.slice(0, 6)}…</code> (${(t.pricedFrom || t.pool).name}, $${Math.round(t.pool.liquidity).toLocaleString('en-US')} liquidity now). Peak and low use ${res.candle} candle highs and lows after the post. <a href="https://www.geckoterminal.com/solana/pools/${t.pool.address}?utm_source=calledit&utm_medium=referral" target="_blank" rel="noopener">Open the pool</a>.`;
   } catch (e) {
     setStatus(String(e.message || e), true);
   } finally {
@@ -54,7 +54,7 @@ $('alts').addEventListener('click', (e) => { const p = e.target.dataset.pick; if
 $('ex').addEventListener('click', (e) => { const u = e.target.dataset.u; if (u) { $('u').value = u; run(u); } });
 $('dl').addEventListener('click', () => {
   const a = document.createElement('a');
-  a.download = `call-receipt-${last.token.symbol}-${last.tweet.id}.png`;
+  a.download = `called-it-${last.token.symbol}-${last.tweet.id}.png`;
   a.href = canvas.toDataURL('image/png');
   a.click();
 });

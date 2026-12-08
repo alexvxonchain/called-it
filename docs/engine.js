@@ -1,4 +1,4 @@
-// Call Receipts engine: tweet -> token -> price at the call, peak after it, price now.
+// Called It engine: tweet -> token -> price at the call, peak after it, price now.
 // Runs in the browser and in Node 18+. Onchain data from the GeckoTerminal public API (by Coingecko),
 // tweets from the public vxtwitter API. No keys.
 
