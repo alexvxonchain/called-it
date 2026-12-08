@@ -1,0 +1,34 @@
+name: ledger
+
+on:
+  schedule:
+    - cron: "23 * * * *"   # hourly
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ledger
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read sealed calls from Solana and score them with Coingecko
+        env:
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+        run: python ledger.py
+      - name: Commit the ledger
+        run: |
+          git config user.name "call-receipts bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/data/ledger.json
+          git diff --cached --quiet || git commit -m "ledger: $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sealed calls · Call Receipts</title>
+<meta name="description" content="Every call sealed on Solana, checked against Coingecko prices and scored every hour.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./">CALL<span>/</span>RECEIPTS</a>
+  <nav><a href="./#seal">Seal a call</a><a href="ledger.html">Sealed calls</a><a href="https://github.com/alexvxonchain/call-receipts" target="_blank" rel="noopener">GitHub</a></nav>
+</header>
+<main>
+  <section class="hero" style="padding-bottom:10px">
+    <h1>Sealed calls.<br><em>No edits, no deletes.</em></h1>
+    <p class="lede">Every call here was sealed from the caller's own wallet in a Solana transaction. Each hour a GitHub Action reads them from the chain, checks the price in the memo against the Coingecko candle at the block time, and scores the call against the price now.</p>
+    <p class="lede" id="meta"></p>
+  </section>
+  <section>
+    <h2>Callers</h2>
+    <p class="fine">Only calls whose memo price matched Coingecko within 15% count. Median of "now vs sealed price" across a wallet's calls.</p>
+    <table class="ledger" id="board"></table>
+  </section>
+  <section style="margin-top:46px">
+    <h2>Every call</h2>
+    <table class="ledger" id="calls"></table>
+  </section>
+  <p class="fine" style="margin:30px 0 60px">A record of what prices did, not advice. Registry key <code id="reg"></code>: any transaction that references it with a <code>callreceipts:v1</code> memo is a sealed call.</p>
+</main>
+<footer>Data by <a href="https://www.coingecko.com/en/api?utm_source=callreceipts&utm_medium=referral" target="_blank" rel="noopener">Coingecko API</a>. Raw data: <a href="data/ledger.json">ledger.json</a>. Made by <a href="https://x.com/AlexyzOne" target="_blank" rel="noopener">@AlexyzOne</a>.</footer>
+<script type="module">
+import { fmtPrice, fmtX } from './engine.js';
+const short = (a) => `${a.slice(0, 4)}…${a.slice(-4)}`;
+const cls = (x) => (x >= 1.05 ? 'up' : x <= 0.95 ? 'down' : '');
+const d = await (await fetch('data/ledger.json', { cache: 'no-store' })).json();
+document.getElementById('reg').textContent = d.registry;
+document.getElementById('meta').textContent = `${d.calls.length} sealed call${d.calls.length === 1 ? '' : 's'} · updated ${d.generated_at.replace('T', ' ').slice(0, 16)} UTC · prices from ${d.source}`;
+const board = document.getElementById('board');
+board.innerHTML = d.wallets.length
+  ? '<tr><th>Wallet</th><th>Calls</th><th>Median now vs sealed</th></tr>' + d.wallets.map((w) => `<tr><td><a href="https://solscan.io/account/${w.wallet}" target="_blank" rel="noopener">${short(w.wallet)}</a></td><td>${w.calls}</td><td class="${cls(w.median_now_x)}">${fmtX(w.median_now_x)}</td></tr>`).join('')
+  : '<tr><td>No scored callers yet. <a href="./#seal">Seal the first call.</a></td></tr>';
+const calls = document.getElementById('calls');
+calls.innerHTML = d.calls.length
+  ? '<tr><th>Sealed</th><th>Wallet</th><th>Token</th><th>Sealed at</th><th>Now</th><th>Peak</th><th>Price check</th><th>Note</th><th></th></tr>' +
+    d.calls.map((c) => `<tr><td>${new Date(c.block_time * 1000).toISOString().slice(0, 16).replace('T', ' ')}</td><td>${short(c.wallet)}</td><td>$${c.symbol || '?'}</td><td>${c.cg_price_at_seal ? fmtPrice(c.cg_price_at_seal) : '?'}</td><td class="${cls(c.now_x || 1)}">${c.now_x ? fmtX(c.now_x) : c.status}</td><td>${c.peak_x ? fmtX(c.peak_x) : ''}</td><td>${c.price_check === 'ok' ? 'matches Coingecko' : c.price_check || ''}</td><td>${(c.note || '').replace(/</g, '&lt;')}</td><td><a href="https://solscan.io/tx/${c.sig}" target="_blank" rel="noopener">tx</a></td></tr>`).join('')
+  : '<tr><td>No sealed calls yet.</td></tr>';
+</script>
+</body>
+</html>
