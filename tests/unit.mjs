@@ -1,6 +1,6 @@
 // Offline unit tests: parsing, token detection, pool choice, formatting. No network.
 import assert from 'node:assert/strict';
-import { findCandidates, parseTweetUrl, pickPools, tweetTime, verdict, fmtPrice, fmtX } from '../docs/engine.js';
+import { findCandidates, parseTweetUrl, pickPools, ownPools, tweetTime, verdict, fmtPrice, fmtX } from '../docs/engine.js';
 import { buildMemo } from '../docs/seal.js';
 
 assert.deepEqual(parseTweetUrl('https://x.com/AlexyzOne/status/2129253194245058755?s=20'), { handle: 'AlexyzOne', id: '2129253194245058755' });
@@ -21,6 +21,12 @@ const pf = { address: 'pf', dex: 'pump-fun', liquidity: 8508, created: 100 };
 const ps = { address: 'ps', dex: 'pumpswap', liquidity: 2657, created: 500 };
 assert.deepEqual(pickPools({ pools: [pf, ps] }, 900), { first: ps, then: null });
 assert.deepEqual(pickPools({ pools: [pf, ps] }, 300), { first: pf, then: ps });
+
+// A token that is the quote side of a deeper pool (SOL in MONERO / SOL) must be priced from its own pools.
+const sol = 'So11111111111111111111111111111111111111112';
+const quoteSide = { address: 'monero-sol', base: 'AXyG', liquidity: 1.5e9 };
+const ownSide = { address: 'sol-usdc', base: sol, liquidity: 1.3e7 };
+assert.deepEqual(ownPools([quoteSide, ownSide], sol), [ownSide]);
 
 assert.equal(verdict({ peakX: 1.9, nowX: 0.15, lowX: 0.1 }), 'Pumped, then dumped');
 assert.equal(verdict({ peakX: 1.0, nowX: 0.04, lowX: 0.04 }), 'Straight down from the call');

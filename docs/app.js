@@ -9,6 +9,30 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const median = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 let last = null;
 
+// ---------- receipts printed in this browser: kept so a caller can be found again by handle ----------
+const HIST = 'calledit-history';
+let weekR = [];
+const thinChart = (c, n = 140) => (c && c.length > n ? c.filter((_, i) => i % Math.ceil(c.length / n) === 0).concat([c[c.length - 1]]) : c || []);
+function remember(r) {
+  if (!r || !r.token || !r.tweet || !r.tweet.handle) return;
+  try {
+    const h = JSON.parse(localStorage.getItem(HIST) || '[]').filter((x) => x.tweet.id !== r.tweet.id);
+    const { pools, ...token } = r.token;
+    h.unshift({ ...r, token, candidates: undefined, vol: undefined, chart: thinChart(r.chart), tweet: { ...r.tweet, text: (r.tweet.text || '').slice(0, 280) } });
+    localStorage.setItem(HIST, JSON.stringify(h.slice(0, 60)));
+  } catch {}
+}
+function printedBy(handle) {
+  let h = [];
+  try { h = JSON.parse(localStorage.getItem(HIST) || '[]'); } catch {}
+  const want = handle.replace(/^@/, '').toLowerCase();
+  const seen = new Set();
+  return [...h, ...weekR]
+    .filter((r) => (r.tweet.handle || '').toLowerCase() === want && !seen.has(r.tweet.id) && seen.add(r.tweet.id))
+    .sort((a, b) => b.tweet.time - a.tweet.time)
+    .slice(0, 10);
+}
+
 function setStatus(s, err = false, busy = false) { status.textContent = s; status.className = 'status' + (err ? ' err' : '') + (busy ? ' busy' : ''); }
 
 function shareUrl(res) {
@@ -35,6 +59,7 @@ $('amtr').addEventListener('input', () => { $('amt').value = $('amtr').value; wh
 
 async function show(res, note) {
   last = res;
+  remember(res);
   await drawReceipt(canvas, res);
   feed($('pf'));
   printSound(2.6, 36);
@@ -111,6 +136,7 @@ async function gallery() {
   let g;
   try { g = await (await fetch('data/gallery.json', { cache: 'no-store' })).json(); } catch { return; }
   const R = g.receipts || [];
+  weekR = R;
   if (!R.length) return;
 
   // Ticker: every receipt, twice, so the loop is seamless.
@@ -162,7 +188,7 @@ async function gallery() {
     lazy.observe(f);
   });
 }
-gallery();
+const galleryReady = gallery();
 
 // ---------- callers board + battle ----------
 // One account's record from a set of receipts.
@@ -274,7 +300,7 @@ $('rg').addEventListener('click', async () => {
     try {
       const r = await check(u);
       if (r.error || !r.token) notes.push(`<p class="sub">Skipped ${esc(u.split('/status/')[1] || u)}: ${esc(r.error)}</p>`);
-      else reportRes.push(r);
+      else { reportRes.push(r); remember(r); }
     } catch (e) { notes.push(`<p class="sub">Skipped ${esc(u.split('/status/')[1] || u)}: ${esc(e.message)}</p>`); }
   }
   $('rg').disabled = false;
@@ -285,6 +311,24 @@ $('rg').addEventListener('click', async () => {
     u.searchParams.set('r', reportRes.map((r) => `${r.tweet.handle || 'i'}/${r.tweet.id}`).join(','));
     history.replaceState(null, '', u.toString() + '#report');
   }
+});
+$('ff').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const handle = $('fh').value.trim().replace(/^@/, '').replace(/^https?:\/\/(x|twitter)\.com\//i, '').split(/[/?#\s]/)[0];
+  if (!handle) return;
+  const found = printedBy(handle);
+  const card = $('card');
+  card.hidden = false;
+  if (!found.length) {
+    $('fmsg').textContent = `No receipts for @${handle} yet. Paste links to their posts below and build the card: after that the handle finds it here.`;
+    card.hidden = true;
+    $('rl').focus();
+    return;
+  }
+  $('fmsg').textContent = `@${found[0].tweet.handle}: ${found.length} printed call${found.length > 1 ? 's' : ''}. Prices are from when each receipt was printed; build the card again for live prices.`;
+  reportRes = found;
+  renderCard(reportRes, [], '');
+  $('rl').value = found.map((r) => r.tweet.url).join('\n');
 });
 $('card').addEventListener('click', (e) => { const k = e.target.dataset.k; if (k != null) { out.hidden = false; out.scrollIntoView({ behavior: 'smooth' }); show(reportRes[k]); } });
 
@@ -304,6 +348,10 @@ const q = new URLSearchParams(location.search);
 if (q.get('u')) {
   $('u').value = q.get('u');
   run(q.get('u'));
+} else if (q.get('c')) {
+  $('fh').value = q.get('c');
+  $('report').scrollIntoView();
+  galleryReady.then(() => $('ff').requestSubmit());
 } else if (q.get('r')) {
   $('rl').value = q.get('r').split(',').slice(0, 10).map((x) => `https://x.com/${x.split('/')[0]}/status/${x.split('/')[1]}`).join('\n');
   $('report').scrollIntoView();

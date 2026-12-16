@@ -82,12 +82,17 @@ const poolInfo = (p) => ({
   base: p.relationships ? p.relationships.base_token.data.id.replace('solana_', '') : '',
 });
 
+// Only pools where the token is the base side: candles are fetched with token=base, so a pool where the token
+// is the quote (MONERO / SOL for SOL) would price the other token. Curves rank below AMM pools, then by depth.
+export const ownPools = (pools, mint) =>
+  pools.filter((p) => p.base === mint).sort((a, b) => isCurve(a) - isCurve(b) || b.liquidity - a.liquidity);
+
 // Address -> token and its deepest pool. Accepts a mint or a pool address.
 export async function resolveAddress(addr) {
   const t = await getJSON(`${API.base}/networks/solana/tokens/${addr}`);
   if (t && t.data) {
     const pl = await getJSON(`${API.base}/networks/solana/tokens/${addr}/pools?page=1&include=dex`);
-    const pools = (pl && pl.data ? pl.data : []).map(poolInfo).sort((a, b) => isCurve(a) - isCurve(b) || b.liquidity - a.liquidity);
+    const pools = ownPools((pl && pl.data ? pl.data : []).map(poolInfo), addr);
     if (!pools.length) return null;
     return { mint: addr, symbol: t.data.attributes.symbol, name: t.data.attributes.name, image: t.data.attributes.image_url, pool: pools[0], pools, exact: true };
   }

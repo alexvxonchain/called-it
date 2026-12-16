@@ -114,6 +114,9 @@ section.rv { border-top: 1px solid var(--line); padding: 80px 0; }
 .report-box { display: grid; grid-template-columns: 1fr auto; gap: 12px; max-width: 860px; margin-top: 26px; align-items: start; }
 .report-box textarea { min-height: 150px; resize: vertical; font-size: 13px; }
 .report-box .fine { grid-column: 1 / -1; margin: 0; }
+.find { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; max-width: 860px; margin-top: 26px; }
+.find input { flex: 1; min-width: 180px; }
+#fmsg { margin: 8px 0 0; }
 .card { margin-top: 36px; background: var(--paper); color: var(--ink); max-width: 860px; padding: 34px 38px; position: relative;
   clip-path: polygon(0 10px, 2% 0, 4% 10px, 6% 0, 8% 10px, 10% 0, 12% 10px, 14% 0, 16% 10px, 18% 0, 20% 10px, 22% 0, 24% 10px, 26% 0, 28% 10px, 30% 0, 32% 10px, 34% 0, 36% 10px, 38% 0, 40% 10px, 42% 0, 44% 10px, 46% 0, 48% 10px, 50% 0, 52% 10px, 54% 0, 56% 10px, 58% 0, 60% 10px, 62% 0, 64% 10px, 66% 0, 68% 10px, 70% 0, 72% 10px, 74% 0, 76% 10px, 78% 0, 80% 10px, 82% 0, 84% 10px, 86% 0, 88% 10px, 90% 0, 92% 10px, 94% 0, 96% 10px, 98% 0, 100% 10px, 100% 100%, 0 100%); }
 .card h3 { font: 800 30px/1 var(--disp); margin: 8px 0 4px; letter-spacing: -.02em; }
