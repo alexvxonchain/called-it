@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T15:25:42Z",
+ "generated_at": "2026-12-31T21:56:11Z",
  "registry": "FfpSDDcrJeE4ahfBVH9wMewjohBQBzLjuPocGpCyG2w3",
  "source": "Coingecko Pro API",
  "calls": [
@@ -17,16 +17,16 @@
    "pool": "C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
    "cg_price_at_seal": 0.20130264779376647,
    "price_check": "ok",
-   "now_price": 0.1962716890751306,
+   "now_price": 0.18913935213749147,
    "peak_x": 1.0492666167389828,
-   "now_x": 0.9750079853704157
+   "now_x": 0.9395770706963764
   }
  ],
  "wallets": [
   {
    "wallet": "5VntiCxDEku5vpCGSgWLboeGv8zA9sLKZP7kZ6kHapDE",
    "calls": 1,
-   "median_now_x": 0.9750079853704157
+   "median_now_x": 0.9395770706963764
   }
  ]
 }
